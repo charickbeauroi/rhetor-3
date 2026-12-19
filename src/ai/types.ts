@@ -31,13 +31,7 @@ export interface AIAdapter {
 }
 
 export type AIErrorKind =
-  | 'quota'
-  | 'auth'
-  | 'server'
-  | 'timeout'
-  | 'network'
-  | 'bad-json'
-  | 'other';
+  'quota' | 'auth' | 'server' | 'timeout' | 'network' | 'bad-json' | 'other';
 
 export class AIError extends Error {
   constructor(
