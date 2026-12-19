@@ -1,0 +1,39 @@
+# Vérifications automatiques à chaque envoi sur GitHub et chaque demande de fusion :
+# types, lint, format, tests, compilation et audit des dépendances.
+# Si une étape échoue, la coche passe au rouge : on corrige avant de mettre en ligne.
+name: Vérifications
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npx eslint src --max-warnings=0
+      - name: Format
+        run: npx prettier --check src
+      - name: Tests
+        run: npx vitest run
+      - name: Compilation (types compris)
+        run: npm run build
+      - name: Audit des dépendances
+        run: npm audit --audit-level=moderate

@@ -1,0 +1,179 @@
+/* Généré à partir de src/styles/palettes.ts — palettes pastel (clair / sombre). */
+:root[data-palette='lavande'] {
+  --bg: 248 246 253;
+  --accent: 99 82 196;
+  --accent-soft: 236 232 251;
+  --accent2: 201 166 232;
+  --accent-ink: 255 255 255;
+}
+:root.dark[data-palette='lavande'] {
+  --bg: 20 19 27;
+  --accent: 183 169 240;
+  --accent-soft: 42 37 64;
+  --accent2: 125 106 144;
+  --accent-ink: 20 19 24;
+}
+:root[data-palette='menthe'] {
+  --bg: 244 251 249;
+  --accent: 38 115 90;
+  --accent-soft: 226 245 238;
+  --accent2: 159 217 195;
+  --accent-ink: 255 255 255;
+}
+:root.dark[data-palette='menthe'] {
+  --bg: 17 21 22;
+  --accent: 143 216 189;
+  --accent-soft: 29 48 42;
+  --accent2: 102 134 123;
+  --accent-ink: 20 19 24;
+}
+:root[data-palette='peche'] {
+  --bg: 254 248 244;
+  --accent: 168 79 43;
+  --accent-soft: 253 236 227;
+  --accent2: 245 191 163;
+  --accent-ink: 255 255 255;
+}
+:root.dark[data-palette='peche'] {
+  --bg: 24 20 21;
+  --accent: 242 174 140;
+  --accent-soft: 58 40 33;
+  --accent2: 149 119 106;
+  --accent-ink: 20 19 24;
+}
+:root[data-palette='ciel'] {
+  --bg: 245 249 253;
+  --accent: 47 106 166;
+  --accent-soft: 228 240 251;
+  --accent2: 169 205 238;
+  --accent-ink: 255 255 255;
+}
+:root.dark[data-palette='ciel'] {
+  --bg: 18 20 26;
+  --accent: 156 198 238;
+  --accent-soft: 30 42 56;
+  --accent2: 107 127 147;
+  --accent-ink: 20 19 24;
+}
+:root[data-palette='rose'] {
+  --bg: 253 246 249;
+  --accent: 173 69 105;
+  --accent-soft: 251 232 238;
+  --accent2: 240 184 202;
+  --accent-ink: 255 255 255;
+}
+:root.dark[data-palette='rose'] {
+  --bg: 24 18 22;
+  --accent: 238 170 193;
+  --accent-soft: 58 33 41;
+  --accent2: 146 116 127;
+  --accent-ink: 20 19 24;
+}
+:root[data-palette='sauge'] {
+  --bg: 247 249 245;
+  --accent: 82 112 63;
+  --accent-soft: 233 239 228;
+  --accent2: 185 205 170;
+  --accent-ink: 255 255 255;
+}
+:root.dark[data-palette='sauge'] {
+  --bg: 19 21 21;
+  --accent: 178 204 163;
+  --accent-soft: 37 45 33;
+  --accent2: 116 127 110;
+  --accent-ink: 20 19 24;
+}
+:root[data-palette='beurre'] {
+  --bg: 253 250 241;
+  --accent: 125 98 12;
+  --accent-soft: 251 243 217;
+  --accent2: 236 216 143;
+  --accent-ink: 255 255 255;
+}
+:root.dark[data-palette='beurre'] {
+  --bg: 23 21 20;
+  --accent: 230 210 138;
+  --accent-soft: 53 48 29;
+  --accent2: 144 133 95;
+  --accent-ink: 20 19 24;
+}
+:root[data-palette='lilas'] {
+  --bg: 248 247 250;
+  --accent: 90 85 120;
+  --accent-soft: 236 235 242;
+  --accent2: 189 185 209;
+  --accent-ink: 255 255 255;
+}
+:root.dark[data-palette='lilas'] {
+  --bg: 20 20 26;
+  --accent: 188 183 214;
+  --accent-soft: 41 40 58;
+  --accent2: 118 116 131;
+  --accent-ink: 20 19 24;
+}
+
+/* En-tête coloré « effet glace » (texte blanc) */
+:root[data-palette='lavande'] {
+  --hdr-from: 128 111 210;
+  --hdr-to: 99 82 196;
+}
+:root.dark[data-palette='lavande'] {
+  --hdr-from: 62 53 110;
+  --hdr-to: 38 33 58;
+}
+:root[data-palette='menthe'] {
+  --hdr-from: 73 153 124;
+  --hdr-to: 38 115 90;
+}
+:root.dark[data-palette='menthe'] {
+  --hdr-from: 32 71 59;
+  --hdr-to: 26 43 38;
+}
+:root[data-palette='peche'] {
+  --hdr-from: 200 117 81;
+  --hdr-to: 168 79 43;
+}
+:root.dark[data-palette='peche'] {
+  --hdr-from: 96 54 36;
+  --hdr-to: 52 36 30;
+}
+:root[data-palette='ciel'] {
+  --hdr-from: 85 140 195;
+  --hdr-to: 47 106 166;
+}
+:root.dark[data-palette='ciel'] {
+  --hdr-from: 36 64 94;
+  --hdr-to: 27 38 50;
+}
+:root[data-palette='rose'] {
+  --hdr-from: 197 103 136;
+  --hdr-to: 173 69 105;
+}
+:root.dark[data-palette='rose'] {
+  --hdr-from: 98 46 63;
+  --hdr-to: 52 30 37;
+}
+:root[data-palette='sauge'] {
+  --hdr-from: 116 147 98;
+  --hdr-to: 82 112 63;
+}
+:root.dark[data-palette='sauge'] {
+  --hdr-from: 53 68 44;
+  --hdr-to: 33 40 30;
+}
+:root[data-palette='beurre'] {
+  --hdr-from: 171 144 49;
+  --hdr-to: 125 98 12;
+}
+:root.dark[data-palette='beurre'] {
+  --hdr-from: 78 66 23;
+  --hdr-to: 48 43 26;
+}
+:root[data-palette='lilas'] {
+  --hdr-from: 122 118 153;
+  --hdr-to: 90 85 120;
+}
+:root.dark[data-palette='lilas'] {
+  --hdr-from: 58 56 80;
+  --hdr-to: 37 36 52;
+}

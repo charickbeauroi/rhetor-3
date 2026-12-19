@@ -1,0 +1,9 @@
+rules_version = '2';
+// Rhetor III : chaque compte ne lit et n'écrit que ses propres enregistrements.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/records/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

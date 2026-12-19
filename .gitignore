@@ -1,0 +1,9 @@
+node_modules
+dist
+dev-dist
+*.local
+*.tsbuildinfo
+
+# Clés privées : jamais dans le dépôt
+*PRIVEE*
+*.pem

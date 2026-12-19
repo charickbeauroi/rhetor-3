@@ -1,0 +1,40 @@
+import { useEffect, useRef } from 'react';
+import { db } from '@/db/db';
+import { catchUpKits } from '@/ai/background';
+import { useOnline } from './hooks';
+import { usePending } from './pendingStore';
+import { toast } from './toastStore';
+
+export function useBackgroundTasks() {
+  const online = useOnline();
+  const wasOffline = useRef(!navigator.onLine);
+
+  useEffect(() => {
+    if (!online) {
+      wasOffline.current = true;
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      if (cancelled) return;
+      const pending = await db.cards.filter((c) => !!c.pendingCompletion).count();
+      if (pending > 0) {
+        toast(`${pending} carte${pending > 1 ? 's' : ''} en attente de complétion`, {
+          action: { label: 'Compléter', run: () => usePending.getState().run() },
+          duration: 8000,
+        });
+      }
+      wasOffline.current = false;
+      // Kits d'exercices manquants puis renouvellement des pièges, par lots de 10 cartes.
+      for (let i = 0; i < 5 && !cancelled; i++) {
+        const n = await catchUpKits(2).catch(() => 0);
+        if (n === 0) break;
+        await new Promise((r) => setTimeout(r, 4000));
+      }
+    }, 2500);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [online]);
+}
