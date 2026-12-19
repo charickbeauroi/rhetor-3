@@ -21,7 +21,7 @@ export interface SuiteApp {
 export const SUITE: SuiteApp[] = [
   {
     id: 'I',
-    name: 'Rhetor III',
+    name: 'Rhetor I',
     purpose: 'Apprendre de nouveaux mots',
     description:
       'Des cartes pour découvrir et retenir des mots et des expressions que tu ne connais pas encore : le sens, des exemples, des révisions espacées et des jeux.',
@@ -44,7 +44,7 @@ export const SUITE: SuiteApp[] = [
     description:
       'Citations, connecteurs et anecdotes célèbres pour réussir un discours : ce qu’ils veulent dire, quand les utiliser et un exemple à chaque fois.',
     color: '#ad4569',
-    url: null,
+    url: 'https://rhetor-3.pages.dev',
   },
 ];
 
