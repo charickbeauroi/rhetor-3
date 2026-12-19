@@ -208,8 +208,9 @@ Choix faits là où le cahier des charges laissait la place, en privilégiant le
   déjà pris par Rhetor I et II). Pas de SDK : Authentication (`signInWithIdp` avec le jeton du
   bouton Google, renouvellement par `securetoken`) et Firestore par REST (`src/sync/cloud.ts`).
   Le nonce du bouton Google est vérifié dans l’app avant l’échange du jeton.
-- Synchro : documents `users/{uid}/records/{kind}__{id}` ; envoi en transaction (lecture puis
-  écriture seulement si la version reçue est plus récente) ; réception par `serverSeenAt`
+- Synchro : documents `users/{uid}/records/{kind}__{id}` ; envoi en deux temps (lecture, puis
+  écriture seulement si la version envoyée est plus récente, avec la précondition « document
+  inchangé depuis la lecture » ; les transactions REST sont refusées aux clients par les règles) ; réception par `serverSeenAt`
   (horodatage serveur). Règles : `firestore.rules`.
 - Rappel quotidien indisponible dans Rhetor III (pas de serveur d’envoi planifié sur la
   formule gratuite de Firebase).

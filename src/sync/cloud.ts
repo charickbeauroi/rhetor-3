@@ -260,8 +260,9 @@ export async function pullRecords(since: string, offset: number, limit: number) 
 }
 
 /**
- * Envoie des enregistrements. Sur le serveur, la version la plus récente l'emporte :
- * dans une transaction, on lit l'existant et on n'écrase que les versions plus anciennes.
+ * Envoie des enregistrements. Sur le serveur, la version la plus récente l'emporte : on lit
+ * l'existant, on n'écrase que les versions plus anciennes, et chaque écriture exige que le
+ * document n'ait pas changé entre-temps (sinon on relit et on recommence).
  */
 export async function pushRecords(rows: Omit<CloudRow, 'server_seen_at'>[]): Promise<void> {
   const uid = currentUser()?.uid;
@@ -273,8 +274,9 @@ export async function pushRecords(rows: Omit<CloudRow, 'server_seen_at'>[]): Pro
         await pushChunk(uid, chunk);
         break;
       } catch (e) {
-        // Transaction en conflit (autre appareil au même moment) : on réessaie.
-        if ((e as { code?: string }).code === 'ABORTED' && attempt < 3) continue;
+        // Un autre appareil a écrit au même moment : on relit et on réessaie.
+        const code = (e as { code?: string }).code;
+        if ((code === 'FAILED_PRECONDITION' || code === 'ABORTED') && attempt < 3) continue;
         throw e;
       }
     }
@@ -282,31 +284,39 @@ export async function pushRecords(rows: Omit<CloudRow, 'server_seen_at'>[]): Pro
 }
 
 async function pushChunk(uid: string, rows: Omit<CloudRow, 'server_seen_at'>[]) {
-  const { transaction } = await authed<{ transaction: string }>(':beginTransaction', {
-    options: { readWrite: {} },
-  });
   const names = rows.map((r) => docName(uid, r.kind, r.id));
-  const got = await authed<{ found?: FsDoc }[]>(':batchGet', { documents: names, transaction });
-  const current = new Map<string, number>();
+  const got = await authed<{ found?: FsDoc & { updateTime?: string } }[]>(':batchGet', {
+    documents: names,
+  });
+  const current = new Map<string, { ts: number; updateTime?: string }>();
   for (const g of got)
-    if (g.found) current.set(g.found.name, rowOf(g.found)?.client_updated_at ?? 0);
-  const writes = rows
-    .filter((r, i) => (current.get(names[i]) ?? -1) <= r.client_updated_at)
-    .map((r) => ({
-      update: {
-        name: docName(uid, r.kind, r.id),
-        fields: {
-          kind: { stringValue: r.kind },
-          id: { stringValue: r.id },
-          data:
-            r.deleted || !r.data ? { nullValue: null } : { stringValue: JSON.stringify(r.data) },
-          deleted: { booleanValue: r.deleted },
-          clientUpdatedAt: { integerValue: String(Math.round(r.client_updated_at)) },
+    if (g.found)
+      current.set(g.found.name, {
+        ts: rowOf(g.found)?.client_updated_at ?? 0,
+        updateTime: g.found.updateTime,
+      });
+  const writes = rows.flatMap((r, i) => {
+    const cur = current.get(names[i]);
+    if (cur && cur.ts > r.client_updated_at) return [];
+    return [
+      {
+        update: {
+          name: names[i],
+          fields: {
+            kind: { stringValue: r.kind },
+            id: { stringValue: r.id },
+            data:
+              r.deleted || !r.data ? { nullValue: null } : { stringValue: JSON.stringify(r.data) },
+            deleted: { booleanValue: r.deleted },
+            clientUpdatedAt: { integerValue: String(Math.round(r.client_updated_at)) },
+          },
         },
+        updateTransforms: [{ fieldPath: 'serverSeenAt', setToServerValue: 'REQUEST_TIME' }],
+        currentDocument: cur?.updateTime ? { updateTime: cur.updateTime } : { exists: false },
       },
-      updateTransforms: [{ fieldPath: 'serverSeenAt', setToServerValue: 'REQUEST_TIME' }],
-    }));
-  await authed(':commit', { writes, transaction });
+    ];
+  });
+  if (writes.length) await authed(':commit', { writes });
 }
 
 /** Efface toutes les données du compte en ligne (le compte lui-même reste). */
