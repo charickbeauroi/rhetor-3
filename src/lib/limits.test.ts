@@ -28,7 +28,7 @@ describe('règles de longueur', () => {
       known: [],
       limits: L,
     });
-    expect(p.user).toContain('définition : 50 caractères');
+    expect(p.user).toContain('sens (definition) : 50 caractères');
     expect(p.user).toContain('exactement 1 exemple');
     expect(limitsRule(L)).toContain('2 au plus');
   });
@@ -50,7 +50,7 @@ describe('règles de longueur', () => {
   it('rejette la réponse si toutes les cartes dépassent (→ correction par l’IA)', () => {
     const res = generateSchemaFor(L).safeParse({ cards: [card({ definition: 'd'.repeat(80) })] });
     expect(res.success).toBe(false);
-    expect(res.error?.issues[0].message).toContain('définition > 50');
+    expect(res.error?.issues[0].message).toContain('sens > 50');
   });
 
   it('tolère un léger dépassement (10 %)', () => {
