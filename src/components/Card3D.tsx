@@ -238,13 +238,7 @@ export function CardDetails({
   variant?: 'back' | 'face';
 }) {
   const { openSections } = useSettings();
-  const [open, setOpen] = useState<Record<FoldSection, boolean>>({
-    context: true,
-    examples: false,
-    anecdote: false,
-    synonyms: false,
-    ...openSections,
-  });
+  const [open, setOpen] = useState<Record<FoldSection, boolean>>(openSections);
   const toggle = (k: FoldSection) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const n = card.examples?.length ?? 0;
   const face = variant === 'face';
