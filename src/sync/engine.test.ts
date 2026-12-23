@@ -20,7 +20,12 @@ vi.mock('./cloud', () => ({
   onUserChange: () => () => undefined,
   signOut: () => undefined,
   isAdmin: () => false,
-  fetchAccess: async () => true,
+  NO_PERMS: { series: false, access: false, stats: false, team: false },
+  ALL_PERMS: { series: true, access: true, stats: true, team: true },
+  fetchAccess: async () => ({
+    active: true,
+    perms: { series: false, access: false, stats: false, team: false },
+  }),
   touchProfile: async () => undefined,
   fetchSeries: async () => [],
   pullRecords: async (since: string, offset: number, limit: number) =>

@@ -10,6 +10,7 @@ import {
   ChartNoAxesColumn,
   WifiOff,
   BookOpen,
+  ShieldCheck,
 } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useOnline, spring } from './hooks';
@@ -18,6 +19,8 @@ import { useBackgroundTasks } from './background';
 import { isAddPath, lastAddTab } from '@/features/add/AddTabs';
 import { AIStatus } from './AIStatus';
 import { HeaderAccount, SidebarAccount } from './AccountMenu';
+import { useIsTeam } from '@/sync/access';
+import { useIsTeam } from '@/sync/access';
 
 const NAV = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
@@ -26,6 +29,8 @@ const NAV = [
   { to: '/reviser', label: 'Réviser', icon: BookOpen },
   { to: '/jouer', label: 'Jouer', icon: Gamepad2 },
   { to: '/statistiques', label: 'Statistiques', icon: ChartNoAxesColumn },
+  { to: '/admin', label: 'Admin', icon: ShieldCheck },
+  { to: '/admin', label: 'Admin', icon: ShieldCheck },
   { to: '/guide', label: 'Guide', icon: LifeBuoy },
   { to: '/parametres', label: 'Paramètres', icon: Settings },
 ];
@@ -78,6 +83,7 @@ function AddNavItem() {
 }
 
 function Sidebar() {
+  const team = useIsTeam();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line/70 bg-surface/50 px-4 py-6 lg:flex">
       <div className="mb-7 px-3">
@@ -91,7 +97,7 @@ function Sidebar() {
         className="no-scrollbar -mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2"
         aria-label="Navigation principale"
       >
-        {NAV.map(({ to, label, icon: Icon, end }) =>
+        {NAV.filter((n) => n.to !== '/admin' || team).map(({ to, label, icon: Icon, end }) =>
           to === '#ajouter' ? (
             <AddNavItem key={to} />
           ) : (
@@ -199,6 +205,7 @@ function TabBar() {
 }
 
 function MobileHeader() {
+  const team = useIsTeam();
   return (
     <header className="header-glass pt-safe sticky top-0 z-30 rounded-b-[22px] text-white lg:hidden">
       <div className="flex h-14 items-center gap-2 px-4">
@@ -208,6 +215,24 @@ function MobileHeader() {
         <div className="ml-auto flex items-center gap-0.5">
           <OfflineBadge onColor />
           <ThemeToggle variant="header" />
+          {team && (
+            <NavLink
+              to="/admin"
+              className="btn-icon text-white/90 hover:bg-white/15 hover:text-white"
+              aria-label="Espace admin"
+            >
+              <ShieldCheck size={20} strokeWidth={1.8} />
+            </NavLink>
+          )}
+          {team && (
+            <NavLink
+              to="/admin"
+              className="btn-icon text-white/90 hover:bg-white/15 hover:text-white"
+              aria-label="Espace admin"
+            >
+              <ShieldCheck size={20} strokeWidth={1.8} />
+            </NavLink>
+          )}
           <NavLink
             to="/guide"
             className="btn-icon text-white/90 hover:bg-white/15 hover:text-white"

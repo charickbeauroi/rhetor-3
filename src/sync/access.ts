@@ -1,68 +1,122 @@
 import { create } from 'zustand';
+import { db } from '@/db/db';
+import { computeStreak } from '@/lib/streak';
+import { levelOf } from '@/features/progress/levels';
 import { STORAGE_PREFIX } from './app';
-import { currentUser, fetchAccess, isAdmin, touchProfile } from './cloud';
+import {
+  ALL_PERMS,
+  currentUser,
+  fetchAccess,
+  isAdmin,
+  NO_PERMS,
+  touchProfile,
+  type Perms,
+  type UsageSummary,
+} from './cloud';
 
 /**
- * Accès au compte Rhetor : un seul accès, activé par l'admin, valable pour les trois apps.
- * Le dernier état connu est gardé sur l'appareil pour que l'app marche hors ligne.
+ * Accès au compte Rhetor : un seul accès, activé par l'équipe, valable pour les trois apps.
+ * Le dernier état connu (et les droits d'équipe) est gardé sur l'appareil pour marcher hors ligne.
  */
 type Status = 'unknown' | 'active' | 'inactive';
 
 interface AccessState {
   status: Status;
   checking: boolean;
+  /** Droits d'équipe (tous faux pour un utilisateur ordinaire). */
+  perms: Perms;
   check(): Promise<void>;
 }
 
 const CACHE_KEY = `${STORAGE_PREFIX}-access`;
+const TOUCH_KEY = `${STORAGE_PREFIX}-profile-touched`;
 
-function cached(uid: string): Status {
+function cached(uid: string): { status: Status; perms: Perms } {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as {
       uid?: string;
       active?: boolean;
+      perms?: Perms;
     } | null;
-    if (c?.uid === uid) return c.active ? 'active' : 'inactive';
+    if (c?.uid === uid)
+      return {
+        status: c.active ? 'active' : 'inactive',
+        perms: { ...NO_PERMS, ...(c.perms ?? {}) },
+      };
   } catch {
     /* rien en cache */
   }
-  return 'unknown';
+  return { status: 'unknown', perms: NO_PERMS };
 }
 
-function remember(uid: string, active: boolean) {
+function remember(uid: string, active: boolean, perms: Perms) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, active, at: Date.now() }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, active, perms, at: Date.now() }));
   } catch {
     /* stockage indisponible */
   }
 }
 
-let profileTouched = '';
+/** Résumé de l'utilisation de cette app, pour la liste des inscrits de l'équipe. */
+async function summary(): Promise<UsageSummary> {
+  const [cards, folders, stats] = await Promise.all([
+    db.cards.toArray(),
+    db.folders.toArray(),
+    db.dailyStats.toArray(),
+  ]);
+  const inbox = folders.find((f) => f.name === 'Cartes reçues')?.id;
+  const points = stats.reduce((n, s) => n + (s.points ?? 0), 0);
+  return {
+    cards: cards.length,
+    folders: folders.length,
+    points,
+    level: levelOf(points).name,
+    streak: computeStreak(stats),
+    saved: inbox ? cards.filter((c) => c.folderId === inbox).length : 0,
+  };
+}
+
+/** Fiche mise à jour au plus une fois par heure et par compte. */
+async function maybeTouch(uid: string) {
+  try {
+    const last = JSON.parse(localStorage.getItem(TOUCH_KEY) ?? 'null') as {
+      uid?: string;
+      at?: number;
+    } | null;
+    if (last?.uid === uid && Date.now() - (last.at ?? 0) < 60 * 60 * 1000) return;
+    await touchProfile(await summary());
+    localStorage.setItem(TOUCH_KEY, JSON.stringify({ uid, at: Date.now() }));
+  } catch {
+    /* on réessaiera plus tard */
+  }
+}
 
 export const useAccess = create<AccessState>((set, get) => ({
   status: 'unknown',
   checking: false,
+  perms: NO_PERMS,
   check: async () => {
     const u = currentUser();
-    if (!u) return set({ status: 'unknown' });
+    if (!u) return set({ status: 'unknown', perms: NO_PERMS });
     if (isAdmin(u)) {
-      remember(u.uid, true);
-      set({ status: 'active' });
-    } else if (get().status === 'unknown') set({ status: cached(u.uid) });
+      remember(u.uid, true, ALL_PERMS);
+      set({ status: 'active', perms: ALL_PERMS });
+    } else if (get().status === 'unknown') set(cached(u.uid));
     if (!navigator.onLine) return;
-    if (profileTouched !== u.uid) {
-      profileTouched = u.uid;
-      void touchProfile().catch(() => (profileTouched = ''));
-    }
+    void maybeTouch(u.uid);
     if (isAdmin(u)) return;
     set({ checking: true });
-    const active = await fetchAccess();
+    const res = await fetchAccess();
     set({ checking: false });
-    if (active === null) return; // vérification impossible : on garde l'état connu
-    remember(u.uid, active);
-    set({ status: active ? 'active' : 'inactive' });
+    if (res === null) return; // vérification impossible : on garde l'état connu
+    remember(u.uid, res.active, res.perms);
+    set({ status: res.active ? 'active' : 'inactive', perms: res.perms });
   },
 }));
+
+/** Vrai si le compte a au moins un droit d'équipe (affiche l'espace admin). */
+export const useIsTeam = () =>
+  useAccess((s) => s.perms.series || s.perms.access || s.perms.stats || s.perms.team);
 
 /** À appeler au démarrage : vérifie l'accès, puis régulièrement et au retour en ligne. */
 export function initAccess() {

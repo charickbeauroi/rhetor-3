@@ -195,7 +195,7 @@ type FsValue =
   | { timestampValue: string }
   | { nullValue: null };
 
-interface FsDoc {
+export interface FsDoc {
   name: string;
   fields?: Record<string, FsValue>;
 }
@@ -204,7 +204,7 @@ const docId = (kind: string, id: string) => `${kind}__${id.replace(/\//g, '∕')
 const docName = (uid: string, kind: string, id: string) =>
   `${DB}/users/${uid}/${CLOUD_COLLECTION}/${docId(kind, id)}`;
 
-function rowOf(d: FsDoc): CloudRow | null {
+export function rowOf(d: FsDoc): CloudRow | null {
   const f = d.fields ?? {};
   const str = (k: string) => (f[k] as { stringValue?: string } | undefined)?.stringValue;
   const kind = str('kind');
@@ -230,7 +230,7 @@ function rowOf(d: FsDoc): CloudRow | null {
   };
 }
 
-async function authed<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
+export async function authed<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
   const token = await idToken();
   return call<T>(`${FS}${path}`, {
     method,
@@ -345,26 +345,83 @@ export async function deleteMyAccount(): Promise<void> {
   signOut();
 }
 
-/* ───────────── Admin, accès, profil ───────────── */
+/* ───────────── Admin, équipe, accès, profil ───────────── */
 
+/** Droits qu'on peut donner à un membre de l'équipe. */
+export interface Perms {
+  /** Créer, publier et supprimer des séries de cartes. */
+  series: boolean;
+  /** Activer ou couper l'accès des inscrits. */
+  access: boolean;
+  /** Voir les inscrits, leur utilisation et le détail de chaque compte. */
+  stats: boolean;
+  /** Ajouter des membres et changer leurs droits. */
+  team: boolean;
+}
+export const NO_PERMS: Perms = { series: false, access: false, stats: false, team: false };
+export const ALL_PERMS: Perms = { series: true, access: true, stats: true, team: true };
+
+/** Propriétaire (tous les droits, accès toujours ouvert). */
 export const isAdmin = (u: CloudUser | null = currentUser()) =>
   !!u?.email && ADMIN_EMAILS.includes(u.email.toLowerCase());
 
-/** L'accès du compte est-il activé ? (null : impossible de vérifier, ex. hors ligne) */
-export async function fetchAccess(): Promise<boolean | null> {
-  const uid = currentUser()?.uid;
-  if (!uid) return false;
+export const bool = (v: unknown) =>
+  (v as { booleanValue?: boolean } | undefined)?.booleanValue === true;
+
+export function permsOf(d?: FsDoc | null): Perms {
+  const f = (d?.fields?.perms as { mapValue?: { fields?: Record<string, unknown> } } | undefined)
+    ?.mapValue?.fields;
+  return {
+    series: bool(f?.series),
+    access: bool(f?.access),
+    stats: bool(f?.stats),
+    team: bool(f?.team),
+  };
+}
+
+async function getDoc(path: string): Promise<FsDoc | null> {
   try {
-    const d = await authed<FsDoc>(`/access/${uid}`, undefined, 'GET');
-    return (d.fields?.active as { booleanValue?: boolean } | undefined)?.booleanValue === true;
+    return await authed<FsDoc>(path, undefined, 'GET');
   } catch (e) {
-    if ((e as { status?: number }).status === 404) return false;
+    if ((e as { status?: number }).status === 404) return null;
+    throw e;
+  }
+}
+
+/**
+ * Accès du compte (un seul pour les trois apps) et droits d'équipe.
+ * Un membre de l'équipe a toujours accès aux apps. null : impossible de vérifier (hors ligne).
+ */
+export async function fetchAccess(): Promise<{ active: boolean; perms: Perms } | null> {
+  const u = currentUser();
+  if (!u) return { active: false, perms: NO_PERMS };
+  if (isAdmin(u)) return { active: true, perms: ALL_PERMS };
+  try {
+    const [acc, team] = await Promise.all([
+      getDoc(`/access/${u.uid}`),
+      u.email ? getDoc(`/team/${encodeURIComponent(u.email.toLowerCase())}`) : null,
+    ]);
+    if (team) return { active: true, perms: permsOf(team) };
+    return { active: bool(acc?.fields?.active), perms: NO_PERMS };
+  } catch {
     return null;
   }
 }
 
-/** Met à jour la fiche visible par l'admin (nom, e-mail, dernière visite dans cette app). */
-export async function touchProfile(): Promise<void> {
+/** Résumé d'utilisation d'une app, visible par l'équipe dans la liste des inscrits. */
+export interface UsageSummary {
+  cards: number;
+  folders: number;
+  points: number;
+  level: string;
+  streak: number;
+  saved: number;
+}
+
+const num = (n: number) => ({ integerValue: String(Math.round(n)) });
+
+/** Met à jour la fiche visible par l'équipe (nom, e-mail, dernière visite et résumé de cette app). */
+export async function touchProfile(summary?: UsageSummary): Promise<void> {
   const s = readSession();
   if (!s) return;
   const fields: Record<string, unknown> = {
@@ -375,9 +432,29 @@ export async function touchProfile(): Promise<void> {
       mapValue: { fields: { [APP_ID]: { timestampValue: new Date().toISOString() } } },
     },
   };
-  const mask = ['email', 'name', 'photo', `apps.${APP_ID}`]
-    .map((f) => `updateMask.fieldPaths=${encodeURIComponent(f)}`)
-    .join('&');
+  const paths = ['email', 'name', 'photo', `apps.${APP_ID}`];
+  if (summary) {
+    fields.usage = {
+      mapValue: {
+        fields: {
+          [APP_ID]: {
+            mapValue: {
+              fields: {
+                cards: num(summary.cards),
+                folders: num(summary.folders),
+                points: num(summary.points),
+                streak: num(summary.streak),
+                saved: num(summary.saved),
+                level: { stringValue: summary.level },
+              },
+            },
+          },
+        },
+      },
+    };
+    paths.push(`usage.${APP_ID}`);
+  }
+  const mask = paths.map((f) => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join('&');
   await authed(`/users/${s.uid}?${mask}`, { fields }, 'PATCH');
 }
 

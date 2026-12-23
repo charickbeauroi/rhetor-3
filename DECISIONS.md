@@ -232,3 +232,10 @@ Choix faits là où le cahier des charges laissait la place, en privilégiant le
 - Rhetor I et II quittent Supabase (projets gardés tels quels en sauvegarde). Les données de
   l'appareil remontent dans le compte commun à la première connexion. Le rappel quotidien de
   Rhetor I n'est plus disponible (il dépendait de Supabase).
+
+## Espace admin dans l'app (décembre 2026)
+- L'espace admin vit dans chaque app (onglet « Admin », route /admin), visible seulement par le propriétaire (isidorehf@gmail.com) et les membres de l'équipe. Il reprend le design et les outils de l'app.
+- Équipe : `team/{email}` avec des droits à cocher (`series`, `access`, `stats`, `team`). Un membre a toujours accès aux trois apps. Les règles Firestore vérifient chaque droit côté serveur.
+- Séries : brouillon gardé sur l'appareil, alimenté par l'IA (clés de l'app), un fichier Excel/CSV, le code CSV d'une autre IA ou un dossier de la collection ; publication dans `series/{id}` pour cette app seulement (60 cartes au plus).
+- Statistiques : chaque app met à jour, au plus une fois par heure, un résumé dans `users/{uid}.usage.{app}` (cartes, dossiers, points, niveau, série, cartes reçues enregistrées). Le détail d'un compte (cartes, types, niveaux, trophées, activité) est lu dans ses données, pour n'importe laquelle des trois apps.
+- Le site séparé rhetor-admin.pages.dev renvoie maintenant vers les apps.

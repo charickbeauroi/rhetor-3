@@ -11,6 +11,8 @@ import { CollectionPage } from '@/features/collection/CollectionPage';
 import { ReviewPage } from '@/features/review/ReviewPage';
 import { GamePage } from '@/features/game/GamePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { AdminPage } from '@/features/admin/AdminPage';
+import { AdminPage } from '@/features/admin/AdminPage';
 
 export const router = createBrowserRouter([
   {
@@ -30,6 +32,8 @@ export const router = createBrowserRouter([
       { path: 'statistiques', element: <StatsPage /> },
       { path: 'utilise-le', element: <UseItPage /> },
       { path: 'utilise-le/:id', element: <UseItPage /> },
+      { path: 'admin', element: <AdminPage /> },
+      { path: 'admin', element: <AdminPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
