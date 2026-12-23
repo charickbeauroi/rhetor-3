@@ -7,10 +7,13 @@ import type { CloudRow } from '@/sync/cloud';
 import type { AppId } from '@/sync/admin';
 
 /** Libellés des trois apps, pour lire les données d'un compte dans n'importe laquelle. */
-export const APP_INFO: Record<
-  AppId,
-  { name: string; kinds: Record<string, string>; levels: Record<string, string> }
-> = {
+interface AppInfo {
+  name: string;
+  kinds: Record<string, string>;
+  levels: Record<string, string>;
+}
+
+export const APP_INFO: Record<AppId, AppInfo> = {
   r1: {
     name: 'Rhetor I',
     kinds: { mot: 'Mots', expression: 'Expressions' },
@@ -68,13 +71,15 @@ export interface UserStats {
   points30: number[];
 }
 
-const count = (keys: string[], labels: Record<string, string>): [string, number][] => {
+type Labels = Record<string, string>;
+
+function count(keys: string[], labels: Labels) {
   const m = new Map<string, number>();
-  for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
-  return [...m.entries()]
-    .map(([k, n]): [string, number] => [labels[k] ?? k, n])
-    .sort((a, b) => b[1] - a[1]);
-};
+  for (const k of keys) m.set(labels[k] ?? k, (m.get(labels[k] ?? k) ?? 0) + 1);
+  const out = [...m.entries()];
+  out.sort((a, b) => b[1] - a[1]);
+  return out;
+}
 
 export function userStats(rows: CloudRow[], app: AppId, now = Date.now()): UserStats {
   const info = APP_INFO[app];
@@ -100,9 +105,8 @@ export function userStats(rows: CloudRow[], app: AppId, now = Date.now()): UserS
   cards.sort((a, b) => b.createdAt - a.createdAt);
   const stats = of('dailyStats') as unknown as DailyStat[];
   const sessions = of('gameSessions') as unknown as GameSession[];
-  const settings = of('settings')[0] as
-    | { badges?: Partial<Record<BadgeId, BadgeRecord>> }
-    | undefined;
+  type Saved = { badges?: Partial<Record<BadgeId, BadgeRecord>> };
+  const settings = of('settings')[0] as Saved | undefined;
   const snap = snapshot({
     stats,
     exams: sessions,
@@ -112,10 +116,11 @@ export function userStats(rows: CloudRow[], app: AppId, now = Date.now()): UserS
   });
   const history = settings?.badges ?? {};
   const byDate = new Map(stats.map((s) => [s.date, s]));
-  const points30 = Array.from(
-    { length: 30 },
-    (_, k) => byDate.get(todayKey(new Date(now - (29 - k) * DAY)))?.points ?? 0,
-  );
+  const points30: number[] = [];
+  for (let k = 29; k >= 0; k--) {
+    const day = todayKey(new Date(now - k * DAY));
+    points30.push(byDate.get(day)?.points ?? 0);
+  }
   const since30 = todayKey(new Date(now - 29 * DAY));
   const active = stats.filter((s) => (s.reviewed || s.added || s.points) && s.date >= since30);
   const dates = stats
