@@ -26,7 +26,7 @@ export const APP_INFO: Record<AppId, AppInfo> = {
   },
   r3: {
     name: 'Rhetor III',
-    kinds: { citation: 'Citations', formule: 'Formules' },
+    kinds: { citation: 'Citations', formule: 'Formules', technique: 'Techniques' },
     levels: {
       courant: 'Courant',
       soutenu: 'Soutenu',

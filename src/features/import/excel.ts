@@ -437,6 +437,7 @@ function kindOf(s?: string): CardKind | undefined {
   const k = headerKey(s ?? '');
   if (!k) return undefined;
   if (k.startsWith('citation')) return 'citation';
+  if (k.startsWith('technique') || k.startsWith('capsule')) return 'technique';
   if (k.startsWith('formule') || k.startsWith('connecteur') || k.startsWith('tournure'))
     return 'formule';
   return undefined;

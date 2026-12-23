@@ -51,7 +51,11 @@ export async function generateCards(
     generateSchemaFor(limits),
   );
   // Avec une demande libre, l'IA peut mélanger mots et expressions si la demande l'exige.
-  const allowedKinds = new Set(input.request?.trim() ? ['formule', 'citation'] : input.kinds);
+  const allowedKinds = new Set<string>(
+    input.request?.trim() && !(input.kinds.length === 1 && input.kinds[0] === 'technique')
+      ? [...input.kinds, 'formule', 'citation']
+      : input.kinds,
+  );
   const filtered = dedupe(data.cards, known).filter((c) => allowedKinds.has(c.kind));
   const tag =
     data.tag
@@ -80,6 +84,7 @@ export async function completeCard(card: Card): Promise<Card> {
   if (want.has('work') && data.work) out.work = data.work;
   if (want.has('anecdote') && data.anecdote) out.anecdote = data.anecdote;
   if (want.has('synonyms') && data.synonyms?.length) out.synonyms = data.synonyms;
+  if (want.has('reflex') && data.reflex) out.reflex = data.reflex;
   if (want.has('distractors') && (data.distractors?.length ?? 0) >= 3)
     out.distractors = data.distractors!.slice(0, 3);
   if (want.has('termDistractors') && (data.termDistractors?.length ?? 0) >= 3)

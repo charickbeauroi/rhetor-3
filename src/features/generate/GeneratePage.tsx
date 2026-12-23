@@ -47,8 +47,16 @@ const LEVEL_ADJ: Record<Level, [string, string]> = {
 
 /** « Recherche de 10 citations soutenues · mariage » : exactement ce qui est demandé. */
 function summary(kind: KindChoice, levels: Level[], count: number, request: string) {
+  if (kind === 'technique') {
+    const r = request.trim();
+    return `Recherche de ${count} technique${count > 1 ? 's' : ''} de prise de parole${r ? ` · « ${r.length > 48 ? `${r.slice(0, 46)}…` : r} »` : ''}`;
+  }
   const noun =
-    kind === 'formule' ? 'formules' : kind === 'citation' ? 'citations' : 'citations et formules';
+    kind === 'formule'
+      ? 'formules'
+      : kind === 'citation'
+        ? 'citations'
+        : 'citations, formules et techniques';
   const pl = count > 1;
   const fem = kind !== 'melange';
   const adj = levels
@@ -140,7 +148,7 @@ function RandomGenerate() {
     const req = request.trim();
     progress.start(askedFor(count));
     try {
-      const kinds: CardKind[] = kind === 'melange' ? ['formule', 'citation'] : [kind];
+      const kinds: CardKind[] = kind === 'melange' ? ['formule', 'citation', 'technique'] : [kind];
       const out = await generateCards(
         { kinds, levels, request: req, count },
         seen,
@@ -210,7 +218,7 @@ function RandomGenerate() {
           <div>
             <span className="label">Type</span>
             <div className="flex flex-wrap gap-2">
-              {(['formule', 'citation', 'melange'] as KindChoice[]).map((k) => (
+              {(['formule', 'citation', 'technique', 'melange'] as KindChoice[]).map((k) => (
                 <button
                   key={k}
                   className="chip"

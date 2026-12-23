@@ -5,6 +5,7 @@ import type { SpeechFunction } from '@/db/types';
 export const KIND_LABEL: Record<CardKind, string> = {
   citation: 'Citation',
   formule: 'Formule',
+  technique: 'Technique',
 };
 /** Ton de la phrase. */
 export const LEVEL_LABEL: Record<Level, string> = {
@@ -14,12 +15,13 @@ export const LEVEL_LABEL: Record<Level, string> = {
   litteraire: 'Littéraire',
 };
 export const LEVELS: Level[] = ['courant', 'soutenu', 'solennel', 'litteraire'];
-export const KINDS: CardKind[] = ['citation', 'formule'];
+export const KINDS: CardKind[] = ['citation', 'formule', 'technique'];
 /** Libellés des choix de type (avec « Les deux »). */
 export const KIND_CHOICE_LABEL = {
-  melange: 'Les deux',
+  melange: 'Tout',
   citation: 'Citations',
   formule: 'Formules',
+  technique: 'Techniques',
 } as const;
 
 /** Moments du discours, dans l'ordre d'un discours. */

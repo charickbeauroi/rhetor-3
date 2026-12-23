@@ -13,7 +13,21 @@ Tu écris un français impeccable, précis et naturel.
 Tu réponds TOUJOURS par un unique objet JSON valide, sans texte avant ni après, sans bloc de code.`;
 
 export const KIND_DESC = `- "citation" : une phrase d'un auteur, d'un livre, d'un discours ou d'un personnage historique, connue et réellement attestée.
-- "formule" : une tournure, un connecteur logique ou une locution utile dans un discours (« en dépit de », « au gré de », « à l'instar de », « aux grands maux les grands remèdes »…). Pas d'auteur.`;
+- "formule" : une tournure, un connecteur logique ou une locution utile dans un discours (« en dépit de », « au gré de », « à l'instar de », « aux grands maux les grands remèdes »…). Pas d'auteur.
+- "technique" : une capsule mémo de prise de parole, pour réagir dans une situation précise (voir les règles des cartes « technique »). Pas d'auteur.`;
+
+/** Cartes « technique » : format capsule mémo « Situation → Réflexe → Clé → exemples ». */
+export const TECHNIQUE_RULES = `CARTES « TECHNIQUE » ("kind": "technique") : une capsule mémo de prise de parole, très brève. Les champs changent de sens :
+- "term" : la SITUATION, vécue à la première personne, en quelques mots (ex. « Parler à l'improviste », « Un mot m'échappe », « On me pique », « Faire un reproche », « Me présenter en 30 s », « Mes idées s'enchaînent mal », « Je remplis les silences »).
+- "reflex" : le RÉFLEXE en un seul verbe à l'infinitif (ex. « Structurer », « Contourner », « Retourner », « Cadrer », « Intriguer », « Relier », « Épurer »).
+- "definition" : la CLÉ, une formule courte et mémorisable de 2 à 6 mots (ex. « Avis, raison, exemple », « Le définir sans le nommer », « Reprendre son mot en question », « Fait, impact, attente », « Base, relief, moteur », « Une pause plutôt qu'un tic »).
+- "examples" : 2 à 3 exemples TRÈS courts qui appliquent la clé, chacun préfixé par l'étape quand la clé en a (ex. « Avis : « Je suis plutôt favorable au télétravail. » », « Raison : « Ça me rend plus productif. » ») ou sous la forme « réplique → réponse » (ex. « « Tu manques d'ambition. » → « Depuis quand être réaliste, c'est manquer d'ambition ? » »).
+- "context" : une phrase courte qui dit quand s'en servir.
+- "functions" : 1 à 2 moments du discours concernés.
+- "distractors" : 3 FAUSSES clés plausibles, de même forme et de même longueur que la vraie.
+- "termDistractors" : 3 AUTRES situations de prise de parole, de même forme, auxquelles cette clé ne répond pas.
+- Ni "author", ni "work", ni "anecdote", ni "synonyms". "level" : "courant" ou "soutenu".
+Des techniques concrètes, éprouvées et applicables tout de suite, comme dans une fiche de formateur en prise de parole.`;
 
 export const LEVEL_DESC = `- "courant" : se dit dans presque tous les discours, même simples.
 - "soutenu" : discours soigné, réunion, présentation professionnelle.
@@ -32,9 +46,10 @@ export const TRUTH_RULES = `VÉRITÉ DES SOURCES (règle absolue) :
 - Une formule n'a ni "author" ni "work".
 - En cas de doute sur un fait, abstiens-toi : un champ vide vaut mieux qu'une erreur.`;
 
-/** Règle de clarté : l'explication est toujours simple, même pour une phrase savante. */
-export const CLARITY_RULE = `CLARTÉ : le sens, le contexte et les exemples doivent être compris par tout le monde.
-- Mots simples, phrases courtes, une seule idée par phrase ; ni jargon ni abréviation.
+/** Règle de clarté : l'explication est toujours simple et brève, comme une fiche mémo. */
+export const CLARITY_RULE = `CLARTÉ ET BRIÈVETÉ (style fiche mémo) : le sens, le contexte et les exemples sont compris par tout le monde et se lisent d'un coup d'œil.
+- Mots simples, phrases courtes, une seule idée par phrase ; ni jargon ni abréviation, aucun remplissage.
+- Va à l'essentiel : la phrase la plus courte qui dit tout.
 - C'est la phrase à retenir qui peut être savante, jamais son explication.`;
 
 export function qualityRules(l: Limits): string {
@@ -52,6 +67,8 @@ ${FUNCTIONS_DESC}
 6. "synonyms" : variantes ou formules proches de même sens (facultatif ; vide pour une citation).
 7. "distractors" : exactement 3 FAUX sens plausibles, de même longueur et de même ton que le vrai, ni absurdes ni trop proches : aucun ne doit pouvoir être jugé correct.
 8. "termDistractors" : exactement 3 AUTRES phrases réelles du même genre (autres citations ou formules de même allure), dont le sens ne correspond PAS au sens donné. Jamais une variante de la bonne réponse.
+
+${TECHNIQUE_RULES}
 
 ${limitsRule(l)}`;
 }

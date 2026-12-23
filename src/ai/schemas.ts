@@ -21,10 +21,11 @@ export const kindSchema = z.preprocess(
   (v) => {
     const s = strip(v);
     if (s === 'citation' || s === 'quote') return 'citation';
+    if (s === 'technique' || s === 'capsule' || s === 'methode') return 'technique';
     // Tournures, connecteurs, locutions, proverbes sans auteur : des formules.
     return 'formule';
   },
-  z.enum(['formule', 'citation']),
+  z.enum(['formule', 'citation', 'technique']),
 );
 
 export const levelSchema = z.preprocess(
@@ -89,6 +90,7 @@ export const aiCardSchema = z.object({
   author: optText,
   work: optText,
   anecdote: optText,
+  reflex: optText,
   functions: functionsSchema,
   distractors: strList.pipe(z.array(z.string()).min(3)).transform((a) => a.slice(0, 3)),
   termDistractors: strList.optional(),
@@ -113,6 +115,7 @@ export const completeResponseSchema = z.object({
   author: optText,
   work: optText,
   anecdote: optText,
+  reflex: optText,
   functions: functionsSchema,
   distractors: strList.optional(),
   termDistractors: strList.optional(),
@@ -209,6 +212,7 @@ const improveBase = z.object({
   author: optText,
   work: optText,
   anecdote: optText,
+  reflex: optText,
   functions: functionsSchema,
   distractors: strList.optional(),
   termDistractors: strList.optional(),
@@ -246,6 +250,7 @@ const termItem = z.object({
   author: optText,
   work: optText,
   anecdote: optText,
+  reflex: optText,
   functions: functionsSchema,
   distractors: strList.optional(),
   termDistractors: strList.optional(),

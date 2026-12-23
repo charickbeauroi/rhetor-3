@@ -13,9 +13,10 @@ const cardSchema = z.object({
   // Une sauvegarde d'une autre app Rhetor reste lisible : tout ce qui n'est pas une citation
   // devient une formule, « rare » devient « solennel ».
   kind: z.preprocess(
-    (v) => (v === 'citation' ? 'citation' : 'formule'),
-    z.enum(['formule', 'citation']),
+    (v) => (v === 'citation' || v === 'technique' ? v : 'formule'),
+    z.enum(['formule', 'citation', 'technique']),
   ),
+  reflex: z.string().optional(),
   term: z.string().min(1),
   pos: z.string().optional(),
   level: z.preprocess(

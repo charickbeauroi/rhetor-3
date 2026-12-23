@@ -65,11 +65,12 @@ export function CardFields({ ed, limits }: { ed: CardEditorState; limits: Limits
       </span>
     ) : null;
 
+  const tech = form.kind === 'technique';
   return (
     <div className="space-y-5">
       <div>
         <Label htmlFor={id('term')} count={<Remaining n={form.term.length} max={limits.term} />}>
-          Phrase à retenir * {mark('term')}
+          {tech ? 'Situation *' : 'Phrase à retenir *'} {mark('term')}
         </Label>
         <textarea
           id={id('term')}
@@ -77,7 +78,11 @@ export function CardFields({ ed, limits }: { ed: CardEditorState; limits: Limits
           className="input term-font py-3 text-[19px] leading-snug"
           value={form.term}
           onChange={(e) => set('term', e.target.value)}
-          placeholder="ex. « Le cœur a ses raisons que la raison ne connaît point. », en dépit de, une phrase entendue…"
+          placeholder={
+            tech
+              ? 'ex. On me pique, Parler à l’improviste, Un mot m’échappe'
+              : 'ex. « Le cœur a ses raisons que la raison ne connaît point. », en dépit de, une phrase entendue…'
+          }
           autoComplete="off"
           maxLength={limits.term}
           required
@@ -117,7 +122,7 @@ export function CardFields({ ed, limits }: { ed: CardEditorState; limits: Limits
             htmlFor={id('def')}
             count={<Remaining n={form.definition.length} max={limits.definition} />}
           >
-            Sens {mark('definition')}
+            {tech ? 'Clé' : 'Sens'} {mark('definition')}
           </Label>
           <textarea
             id={id('def')}
@@ -125,7 +130,9 @@ export function CardFields({ ed, limits }: { ed: CardEditorState; limits: Limits
             className="input py-3 leading-relaxed"
             value={form.definition}
             onChange={(e) => set('definition', e.target.value)}
-            placeholder="Ce que la phrase veut dire, simplement."
+            placeholder={
+              tech ? 'ex. Avis, raison, exemple' : 'Ce que la phrase veut dire, simplement.'
+            }
             maxLength={limits.definition}
           />
         </div>
@@ -150,7 +157,7 @@ export function CardFields({ ed, limits }: { ed: CardEditorState; limits: Limits
           <span className="label flex items-center gap-2">
             <span>Exemples {mark('examples')}</span>
             <span className="ml-auto text-[12px] font-normal text-muted/70">
-              {limits.examplesCount} au plus
+              {limits.examplesCount + (tech ? 1 : 0)} au plus
             </span>
           </span>
           <div className="space-y-2">
@@ -203,7 +210,7 @@ export function CardFields({ ed, limits }: { ed: CardEditorState; limits: Limits
                 </div>
               );
             })}
-            {form.examples.length < limits.examplesCount && (
+            {form.examples.length < limits.examplesCount + (tech ? 1 : 0) && (
               <button
                 type="button"
                 className="btn-ghost min-h-[36px] px-2 text-[14px] text-accent"
@@ -268,7 +275,22 @@ export function CardFields({ ed, limits }: { ed: CardEditorState; limits: Limits
             </div>
           </div>
         )}
-        <div>
+        {tech && (
+          <div>
+            <label className="label" htmlFor={id('reflex')}>
+              Réflexe (un verbe) {mark('reflex')}
+            </label>
+            <input
+              id={id('reflex')}
+              className="input term-font text-[17px]"
+              value={form.reflex}
+              onChange={(e) => set('reflex', e.target.value)}
+              placeholder="ex. Structurer, Retourner, Cadrer"
+              maxLength={40}
+            />
+          </div>
+        )}
+        <div className={tech ? 'hidden' : ''}>
           <Label
             htmlFor={id('anec')}
             count={<Remaining n={form.anecdote.length} max={limits.definition * 2} />}

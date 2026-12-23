@@ -428,8 +428,8 @@ export function Onboarding() {
             Ajouter {STARTER_COUNT} cartes pour démarrer
           </span>
           <span className="block text-[13px] leading-relaxed text-muted">
-            Prêtes à réviser et à jouer, rangées dans 3 dossiers : Ouvrir et conclure, Enchaîner et
-            nuancer, Hommages et émotion. Tu pourras les supprimer quand tu veux.
+            Prêtes à réviser et à jouer, rangées dans 4 dossiers : Ouvrir et conclure, Enchaîner et
+            nuancer, Hommages et émotion, Prendre la parole. Tu pourras les supprimer quand tu veux.
           </span>
         </span>
       </label>

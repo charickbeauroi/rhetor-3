@@ -15,12 +15,15 @@ const KIND_ASK: Record<CardKind, string> = {
   citation: 'citations réelles et attestées (auteurs, livres, discours célèbres)',
   formule:
     'formules sans auteur : connecteurs logiques, tournures et locutions utiles à l’oral (ex. « en dépit de », « au gré de », « à l’instar de »)',
+  technique:
+    'techniques de prise de parole en capsule mémo (cartes "technique" : situation, réflexe, clé, exemples courts)',
 };
 
 /** Schéma JSON d'une carte, commun à la génération et aux autres prompts. */
 export function cardJsonShape(l: Limits) {
   return `{
-      "kind": "citation" | "formule",
+      "kind": "citation" | "formule" | "technique",
+      "reflex": "string (seulement si technique)",
       "term": "string",
       "level": "courant" | "soutenu" | "solennel" | "litteraire",
       "definition": "string",

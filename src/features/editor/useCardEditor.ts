@@ -34,6 +34,7 @@ const LABELS: Partial<Record<FormField, string>> = {
   anecdote: 'Anecdote',
   functions: 'Moments du discours',
   synonyms: 'Variantes',
+  reflex: 'Réflexe',
 };
 
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -90,6 +91,7 @@ export function useCardEditor(initial: Card, opts: { onFilled?: () => void } = {
       if (done.anecdote) patch.anecdote = done.anecdote;
       if (done.functions?.length) patch.functions = [...done.functions];
       if (done.synonyms?.length) patch.synonyms = done.synonyms.join(', ');
+      if (done.reflex && form.kind === 'technique') patch.reflex = done.reflex;
       const filled = new Set<FormField>(
         (Object.keys(patch) as FormField[]).filter((k) => isEmptyField(form, k)),
       );

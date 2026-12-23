@@ -8,7 +8,11 @@ export function exerciseItPrompt(
   card: Pick<Card, 'term' | 'kind' | 'pos' | 'definition'>,
   sentence: string,
 ) {
-  const user = `Exercice d'art oratoire. L'utilisateur doit placer ${card.kind === 'citation' ? 'la citation' : 'la formule'} « ${card.term} » dans une phrase de discours de son invention${card.kind === 'citation' ? ' (en l’introduisant naturellement, comme on le ferait à l’oral)' : ''}.
+  const user = `Exercice d'art oratoire. ${
+    card.kind === 'technique'
+      ? `L'utilisateur doit appliquer la technique de prise de parole pour la situation « ${card.term} » (clé : ${card.definition}) dans une courte réplique de son invention. Pour cette technique, « employée dans le bon sens » veut dire : la clé est bien appliquée.`
+      : `L'utilisateur doit placer ${card.kind === 'citation' ? 'la citation' : 'la formule'} « ${card.term} » dans une phrase de discours de son invention${card.kind === 'citation' ? ' (en l’introduisant naturellement, comme on le ferait à l’oral)' : ''}.`
+  }
 Sens attendu : ${card.definition}
 
 Sa phrase :

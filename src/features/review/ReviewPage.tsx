@@ -274,7 +274,7 @@ export function ReviewPage() {
         <section>
           <span className="label">Types</span>
           <div className="flex flex-wrap gap-2">
-            {(['melange', 'formule', 'citation'] as const).map((k) => (
+            {(['melange', 'formule', 'citation', 'technique'] as const).map((k) => (
               <button
                 key={k}
                 className="chip"

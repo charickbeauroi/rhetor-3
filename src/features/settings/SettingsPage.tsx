@@ -401,7 +401,7 @@ function DataSection() {
           );
         }}
       >
-        <Sparkles size={16} /> Ajouter le pack de départ (30 cartes)
+        <Sparkles size={16} /> Ajouter le pack de départ (40 cartes)
       </button>
       <div className="space-y-2 border-t border-line/70 pt-4">
         <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">
@@ -626,16 +626,18 @@ export function SettingsPage() {
             <div>
               <span className="label">Type par défaut</span>
               <div className="flex flex-wrap gap-2">
-                {(['formule', 'citation', 'melange'] as (CardKind | 'melange')[]).map((k) => (
-                  <button
-                    key={k}
-                    className="chip"
-                    aria-pressed={s.genDefaults.kind === k}
-                    onClick={() => updateSettings({ genDefaults: { ...s.genDefaults, kind: k } })}
-                  >
-                    {KIND_CHOICE_LABEL[k]}
-                  </button>
-                ))}
+                {(['formule', 'citation', 'technique', 'melange'] as (CardKind | 'melange')[]).map(
+                  (k) => (
+                    <button
+                      key={k}
+                      className="chip"
+                      aria-pressed={s.genDefaults.kind === k}
+                      onClick={() => updateSettings({ genDefaults: { ...s.genDefaults, kind: k } })}
+                    >
+                      {KIND_CHOICE_LABEL[k]}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
             <div>

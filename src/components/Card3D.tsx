@@ -35,6 +35,7 @@ export type CardFace = Pick<Card, 'term' | 'kind' | 'level'> &
       | 'work'
       | 'anecdote'
       | 'functions'
+      | 'reflex'
     >
   >;
 
@@ -144,18 +145,26 @@ export function DefaultFront({ card }: { card: CardFace }) {
           : len > 16
             ? 'text-[32px]'
             : 'text-[40px]';
+  const tech = card.kind === 'technique';
   return (
     <div className="flex h-full flex-col items-center justify-center px-8 py-8 text-center">
       <F1Frame />
       <div className="absolute left-0 right-0 top-7 flex justify-center">
         <KindBadge kind={card.kind} />
       </div>
+      {tech && (
+        <div className="mb-2 text-[12px] font-medium uppercase tracking-[0.14em] text-meta">
+          Situation
+        </div>
+      )}
       <h3 className={`term-font ${size} font-medium leading-[1.12] tracking-tight text-term`}>
         {card.term}
       </h3>
       <Ornament className="mt-4" />
       <Source card={card} className="mt-2.5" />
-      <div className="absolute bottom-6 text-[11px] text-muted/60">Toucher pour retourner</div>
+      <div className="absolute bottom-6 text-[11px] text-muted/60">
+        {tech ? 'Toucher pour voir le réflexe' : 'Toucher pour retourner'}
+      </div>
       <SpeakButton text={card.term} className="absolute bottom-3.5 right-3.5" />
       {card.favorite && (
         <Star
@@ -242,6 +251,8 @@ export function CardDetails({
   const toggle = (k: FoldSection) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const n = card.examples?.length ?? 0;
   const face = variant === 'face';
+  if (card.kind === 'technique')
+    return <TechniqueDetails card={card} face={face} cornerSpace={cornerSpace} />;
   return (
     <div className="relative h-full">
       <F1Frame />
@@ -324,6 +335,69 @@ export function CardDetails({
           >
             <p className="text-[14px] text-example">{card.synonyms.join(' · ')}</p>
           </Fold>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Capsule mémo : Situation → Réflexe → Clé → exemples, tout visible d'un coup d'œil. */
+function TechniqueDetails({
+  card,
+  face,
+  cornerSpace,
+}: {
+  card: CardFace;
+  face: boolean;
+  cornerSpace?: boolean;
+}) {
+  return (
+    <div className="relative h-full">
+      <F1Frame />
+      <div
+        className={`no-scrollbar relative h-full overflow-y-auto overflow-x-hidden overscroll-y-contain px-7 pb-5 text-center ${face ? 'pt-8' : 'pt-7'}`}
+        style={{ touchAction: 'pan-y' }}
+      >
+        <div className={cornerSpace ? 'px-8' : ''}>
+          {face && (
+            <div className="mb-3 flex justify-center">
+              <KindBadge kind={card.kind} />
+            </div>
+          )}
+          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-meta">
+            Situation
+          </div>
+          <div className="mt-0.5 text-[15px] font-medium text-ink/80">{card.term}</div>
+        </div>
+        <Ornament className="mt-3" />
+        <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-meta">
+          Réflexe
+        </div>
+        <h3
+          className={`term-font font-medium leading-tight text-term ${face ? 'text-[30px]' : 'text-[27px]'}`}
+        >
+          {card.reflex || '—'}
+        </h3>
+        <div className="mx-auto mt-3 max-w-[30ch] rounded-2xl bg-accent-soft/60 px-4 py-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-meta">Clé</div>
+          <p className="mt-0.5 text-[16px] font-medium leading-snug text-definition">
+            {card.definition || <span className="text-meta">Clé à compléter.</span>}
+          </p>
+        </div>
+        {!!card.examples?.length && (
+          <ul className="mx-auto mt-4 max-w-[34ch] space-y-1.5 text-left">
+            {card.examples.map((ex, i) => (
+              <li key={i} className="flex gap-2 text-[13.5px] leading-snug text-example">
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rotate-45 bg-accent/60" />
+                <span>{ex}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!!card.context && (
+          <p className="mx-auto mt-4 max-w-[32ch] text-[12.5px] italic leading-snug text-meta">
+            {card.context}
+          </p>
         )}
       </div>
     </div>

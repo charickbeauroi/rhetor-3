@@ -1,5 +1,5 @@
 /**
- * Pack de départ : 30 cartes prêtes (avec leurs pièges d'examen), réparties en 3 dossiers.
+ * Pack de départ : citations, formules et techniques de prise de parole prêtes (avec leurs pièges d'examen).
  * Citations : uniquement des phrases attestées, auteur et œuvre vérifiés.
  */
 import { db } from '@/db/db';
@@ -14,7 +14,9 @@ interface Entry {
   level: Level;
   definition: string;
   context: string;
-  examples: [string, string];
+  examples: string[];
+  /** Technique : le réflexe en un mot. */
+  reflex?: string;
   functions: SpeechFunction[];
   author?: string;
   work?: string;
@@ -757,6 +759,191 @@ export const STARTER: Pack[] = [
     ],
   },
 ];
+
+/** Capsules mémo de prise de parole : Situation → Réflexe → Clé. */
+STARTER.push({
+  folder: 'Prendre la parole',
+  color: '#B07CC6',
+  cards: [
+    {
+      term: 'Parler à l’improviste',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Structurer',
+      definition: 'Avis, raison, exemple',
+      context: 'Quand on vous demande votre avis sans prévenir.',
+      examples: [
+        'Avis : « Je suis plutôt favorable au télétravail. »',
+        'Raison : « Ça me permet d’être plus productif. »',
+        'Exemple : « Sans deux heures de transport, je suis moins fatigué et plus efficace. »',
+      ],
+      functions: ['ouvrir', 'renforcer'],
+      distractors: [
+        'Question, silence, réponse',
+        'Chiffre, citation, conclusion',
+        'Thèse, antithèse, synthèse',
+      ],
+      traps: ['Faire un reproche', 'Me présenter en 30 s', 'On me pique'],
+    },
+    {
+      term: 'Un mot m’échappe',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Contourner',
+      definition: 'Le définir sans le nommer',
+      context: 'Quand le mot juste ne vient pas au milieu d’une phrase.',
+      examples: [
+        'Parapluie : « l’objet que j’ouvre au-dessus de ma tête quand il pleut ».',
+        'Procuration : « l’autorisation que je donne pour qu’on agisse en mon nom ».',
+      ],
+      functions: ['illustrer'],
+      distractors: [
+        'S’arrêter et chercher le mot',
+        'Le remplacer par « truc »',
+        'Changer de sujet aussitôt',
+      ],
+      traps: ['Je remplis les silences', 'Parler à l’improviste', 'Faire un reproche'],
+    },
+    {
+      term: 'On me pique',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Retourner',
+      definition: 'Reprendre son mot en question',
+      context: 'Face à une remarque blessante ou une attaque en public.',
+      examples: [
+        '« Tu manques d’ambition. » → « Depuis quand être réaliste, c’est manquer d’ambition ? »',
+        '« Tu es prétentieux. » → « En quoi défendre mon point de vue est-il prétentieux ? »',
+      ],
+      functions: ['contredire'],
+      distractors: [
+        'Répondre par une autre pique',
+        'Ignorer et sourire',
+        'S’excuser tout de suite',
+      ],
+      traps: ['Un mot m’échappe', 'Me présenter en 30 s', 'Mes idées s’enchaînent mal'],
+    },
+    {
+      term: 'Faire un reproche',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Cadrer',
+      definition: 'Fait, impact, attente',
+      context: 'Pour dire ce qui ne va pas sans blesser ni accuser.',
+      examples: [
+        'Fait : « C’est la troisième fois que tu annules au dernier moment. »',
+        'Impact : « J’ai le sentiment que ton temps compte plus que le mien. »',
+        'Attente : « Je voudrais que tu me préviennes plus tôt. »',
+      ],
+      functions: ['nuancer'],
+      distractors: ['Faute, colère, punition', 'Avis, raison, exemple', 'Excuse, détour, silence'],
+      traps: ['On me pique', 'Parler à l’improviste', 'Je parle trop familièrement'],
+    },
+    {
+      term: 'Me présenter en 30 s',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Intriguer',
+      definition: 'Base, relief, moteur',
+      context: 'Entretien, réseau, jury : quand on vous dit « présentez-vous ».',
+      examples: [
+        'Base (qui je suis) : « Je suis formateur à la prise de parole. »',
+        'Relief (ce qui me distingue) : « J’ai été journaliste radio pendant 20 ans. »',
+        'Moteur (ce qui m’anime) : « J’aide les gens à être écoutés, pas seulement entendus. »',
+      ],
+      functions: ['presenter'],
+      distractors: ['Nom, âge, diplômes', 'Passé, présent, futur', 'Qualités, défauts, loisirs'],
+      traps: ['Parler à l’improviste', 'Faire un reproche', 'Un mot m’échappe'],
+    },
+    {
+      term: 'Je répète toujours les mêmes mots',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Préciser',
+      definition: 'Un verbe ou un adjectif juste',
+      context: 'Quand « faire », « bien » ou « très » reviennent sans cesse.',
+      examples: [
+        '« faire une étude » → « réaliser une étude »',
+        '« très content » → « ravi » ; « c’est bien » → « c’est judicieux »',
+      ],
+      functions: ['renforcer'],
+      distractors: ['Parler plus lentement', 'Ajouter des adverbes', 'Répéter pour insister'],
+      traps: ['Je remplis les silences', 'Je parle trop familièrement', 'Un mot m’échappe'],
+    },
+    {
+      term: 'Mes idées s’enchaînent mal',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Relier',
+      definition: 'Le bon connecteur',
+      context: 'Quand le discours ressemble à une liste sans fil.',
+      examples: [
+        'Ajouter : de plus, en outre ; opposer : cependant, en revanche',
+        'Expliquer : en effet, puisque ; conclure : par conséquent, en somme',
+      ],
+      functions: ['enchainer'],
+      distractors: [
+        'Une pause entre chaque idée',
+        'Une idée par minute',
+        'Répéter l’idée précédente',
+      ],
+      traps: ['Parler à l’improviste', 'Je remplis les silences', 'On me pique'],
+    },
+    {
+      term: 'Je parle trop familièrement',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Ajuster',
+      definition: 'Adapter le registre à la personne',
+      context: 'Réunion, client, jury : quand le ton doit monter d’un cran.',
+      examples: [
+        '« J’ai pas pigé. » → « Ce point m’échappe. »',
+        '« Ça marche. » → « C’est entendu. »',
+      ],
+      functions: ['nuancer'],
+      distractors: ['Parler plus fort', 'Employer des mots anglais', 'Toujours vouvoyer'],
+      traps: ['Je répète toujours les mêmes mots', 'Faire un reproche', 'Me présenter en 30 s'],
+    },
+    {
+      term: 'Je remplis les silences',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'Épurer',
+      definition: 'Une pause plutôt qu’un tic',
+      context: 'Quand « euh », « du coup » ou « genre » envahissent la phrase.',
+      examples: [
+        '« Du coup » → donc, par conséquent ; « genre » → par exemple',
+        '« Euh », « en fait », « voilà » → une courte pause',
+      ],
+      functions: ['enchainer'],
+      distractors: [
+        'Parler plus vite',
+        'Un mot de liaison à chaque phrase',
+        'Une blague pour combler',
+      ],
+      traps: ['Un mot m’échappe', 'Mes idées s’enchaînent mal', 'On me pique'],
+    },
+    {
+      term: 'Je veux progresser durablement',
+      kind: 'technique',
+      level: 'courant',
+      reflex: 'S’entraîner',
+      definition: '10 minutes par jour, à voix haute',
+      context: 'La régularité compte plus que la durée.',
+      examples: [
+        'Lire un article à voix haute et noter 3 mots nouveaux.',
+        'S’enregistrer 1 minute et compter les « euh » et les « du coup ».',
+      ],
+      functions: ['renforcer'],
+      distractors: ['2 heures le dimanche', 'Un livre par semaine', 'Une formation par an'],
+      traps: [
+        'Je répète toujours les mêmes mots',
+        'Parler à l’improviste',
+        'Je remplis les silences',
+      ],
+    },
+  ],
+});
 
 export const STARTER_COUNT = STARTER.reduce((n, p) => n + p.cards.length, 0);
 

@@ -1,4 +1,5 @@
-export type CardKind = 'formule' | 'citation';
+/** Formule, citation, ou technique de prise de parole (capsule mémo). */
+export type CardKind = 'formule' | 'citation' | 'technique';
 /** Ton de la phrase. */
 export type Level = 'courant' | 'soutenu' | 'solennel' | 'litteraire';
 /** À quoi sert la phrase dans un discours. */
@@ -34,6 +35,8 @@ export interface Card {
   examples: string[];
   /** Quand et dans quel type de discours l'utiliser. */
   context?: string;
+  /** Technique : le réflexe en un mot (ex. « Structurer »). Le terme est la situation, le sens est la clé. */
+  reflex?: string;
   /** Citations : auteur (« Auteur inédit » si l'attribution est incertaine). */
   author?: string;
   /** Citations : œuvre, discours ou source, seulement si elle est sûre. */
@@ -120,7 +123,7 @@ export interface Profile {
 }
 
 export type ThemeMode = 'clair' | 'sombre' | 'auto';
-export type GameContent = 'formule' | 'citation' | 'melange';
+export type GameContent = 'formule' | 'citation' | 'technique' | 'melange';
 export type GameMode = 'def-terme' | 'terme-def' | 'trou';
 /** Mode de l'examen du jour : un des trois modes, ou un mélange question par question. */
 export type ExamMode = GameMode | 'melange';
@@ -212,7 +215,7 @@ export interface GameSession {
 export interface DailyItem {
   key: string;
   card: Pick<Card, 'term' | 'kind' | 'level' | 'definition' | 'examples' | 'distractors'> &
-    Partial<Pick<Card, 'pos' | 'synonyms' | 'termDistractors'>>;
+    Partial<Pick<Card, 'pos' | 'synonyms' | 'termDistractors' | 'reflex'>>;
   /** Carte de la collection (mode hors ligne). */
   collectionId?: string;
   /** Carte créée dans la collection en cochant ✓ (retirable dans la journée). */

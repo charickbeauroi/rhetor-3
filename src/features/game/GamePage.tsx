@@ -50,7 +50,8 @@ const MODES: { id: GameMode; title: string; text: string }[] = [
 const CONTENTS: { value: GameContent; label: string }[] = [
   { value: 'citation', label: 'Citations' },
   { value: 'formule', label: 'Formules' },
-  { value: 'melange', label: 'Les deux' },
+  { value: 'technique', label: 'Techniques' },
+  { value: 'melange', label: 'Tout' },
 ];
 
 type Outcome = 'win' | 'lose' | 'timeout';
@@ -162,6 +163,7 @@ function ModeTag({ mode }: { mode: GameMode }) {
 }
 
 function QuestionFront({ q }: { q: Question }) {
+  const tech = q.card.kind === 'technique';
   return (
     <div className="relative flex h-full flex-col items-center justify-center px-6 py-8 text-center">
       <HaloBg />
@@ -169,6 +171,11 @@ function QuestionFront({ q }: { q: Question }) {
       <div className="relative w-full">
         {q.mode === 'terme-def' && (
           <>
+            {tech && (
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-meta">
+                Situation
+              </div>
+            )}
             <h2 className="term-font text-[34px] font-medium leading-tight text-term">
               {q.prompt}
             </h2>
@@ -195,11 +202,15 @@ function QuestionFront({ q }: { q: Question }) {
         )}
       </div>
       <div className="term-font absolute bottom-6 text-[13px] italic text-muted">
-        {q.mode === 'terme-def'
-          ? 'Que veut-elle dire ?'
-          : q.mode === 'trou'
-            ? 'Quelle phrase manque ?'
-            : 'Quelle est cette phrase ?'}
+        {tech
+          ? q.mode === 'terme-def'
+            ? 'Quelle est la clé ?'
+            : 'Pour quelle situation ?'
+          : q.mode === 'terme-def'
+            ? 'Que veut-elle dire ?'
+            : q.mode === 'trou'
+              ? 'Quelle phrase manque ?'
+              : 'Quelle est cette phrase ?'}
       </div>
     </div>
   );
@@ -243,7 +254,13 @@ function AnswerBack({ q, a }: { q: Question; a?: Answer }) {
               {q.card.term}
             </h3>
             {q.card.pos && <div className="text-[12.5px] italic text-meta">{q.card.pos}</div>}
+            {q.card.kind === 'technique' && q.card.reflex && (
+              <div className="mt-1 text-[13px] font-semibold uppercase tracking-[0.12em] text-accent">
+                Réflexe : {q.card.reflex}
+              </div>
+            )}
             <p className="mt-4 rounded-2xl bg-surface/85 px-5 py-4 text-[15.5px] leading-relaxed text-definition shadow-soft">
+              {q.card.kind === 'technique' && <span className="font-semibold">Clé : </span>}
               {q.card.definition}
             </p>
             {ex && (

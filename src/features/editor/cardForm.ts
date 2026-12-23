@@ -15,6 +15,8 @@ export interface CardForm {
   functions: SpeechFunction[];
   synonyms: string;
   tags: string;
+  /** Technique : le réflexe en un mot. */
+  reflex: string;
 }
 
 export type FormField = keyof CardForm;
@@ -36,6 +38,7 @@ export const emptyForm: CardForm = {
   author: '',
   work: '',
   anecdote: '',
+  reflex: '',
   functions: [],
   synonyms: '',
   tags: '',
@@ -58,6 +61,7 @@ export function toForm(c: Card): CardForm {
     author: c.author ?? '',
     work: c.work ?? '',
     anecdote: c.anecdote ?? '',
+    reflex: c.reflex ?? '',
     functions: [...(c.functions ?? [])],
     synonyms: (c.synonyms ?? []).join(', '),
     tags: c.tags.join(', '),
@@ -76,7 +80,8 @@ export function applyForm(base: Card, f: CardForm): Card {
     context: f.context.trim() || undefined,
     author: f.kind === 'citation' ? f.author.trim() || undefined : undefined,
     work: f.kind === 'citation' ? f.work.trim() || undefined : undefined,
-    anecdote: f.anecdote.trim() || undefined,
+    anecdote: f.kind === 'technique' ? undefined : f.anecdote.trim() || undefined,
+    reflex: f.kind === 'technique' ? f.reflex.trim() || undefined : undefined,
     functions: f.functions.length ? [...f.functions] : undefined,
     synonyms: list(f.synonyms),
     tags: list(f.tags),
@@ -94,7 +99,8 @@ export function lengthProblems(f: CardForm, l: Limits): string | null {
   if (f.definition.trim().length > l.definition)
     return `Le sens dépasse ${l.definition} caractères.`;
   const ex = f.examples.filter((e) => e.trim());
-  if (ex.length > l.examplesCount) return `${l.examplesCount} exemple(s) au plus.`;
+  const maxEx = l.examplesCount + (f.kind === 'technique' ? 1 : 0);
+  if (ex.length > maxEx) return `${maxEx} exemple(s) au plus.`;
   if (ex.some((e) => e.trim().length > l.example))
     return `Un exemple dépasse ${l.example} caractères.`;
   if (list(f.synonyms).length > l.synonymsCount) return `${l.synonymsCount} variante(s) au plus.`;

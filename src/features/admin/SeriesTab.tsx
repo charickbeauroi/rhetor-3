@@ -193,7 +193,7 @@ function AISource() {
         <div className="flex flex-wrap gap-1.5">
           {(['melange', ...KINDS] as KindChoice[]).map((k) => (
             <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
-              {k === 'melange' ? 'Les deux' : kindPlural(k)}
+              {k === 'melange' ? 'Tout' : kindPlural(k)}
             </button>
           ))}
         </div>

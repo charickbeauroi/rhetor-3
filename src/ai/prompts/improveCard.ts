@@ -16,6 +16,7 @@ export function improveCardPrompt(card: Partial<Card> & { term: string }, limits
     work: card.work ?? '',
     anecdote: card.anecdote ?? '',
     synonyms: card.synonyms ?? [],
+    reflex: card.reflex ?? '',
   };
   const user = `Voici une fiche rédigée par l'utilisateur pour retenir une phrase utile dans un discours. Relis-la comme un correcteur bienveillant et rigoureux :
 ${JSON.stringify(given, null, 2)}

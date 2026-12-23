@@ -68,7 +68,7 @@ export function limitsRule(l: Limits): string {
 - sens (definition) : ${l.definition} caractères ;
 - contexte (context) : ${l.definition} caractères ;
 - anecdote : ${l.definition * 2} caractères ;
-- chaque exemple : ${l.example} caractères, et exactement ${l.examplesCount} exemple(s) ;
+- chaque exemple : ${l.example} caractères, et exactement ${l.examplesCount} exemple(s) (technique : ${l.examplesCount} ou ${l.examplesCount + 1}, une par étape de la clé) ;
 - variantes (synonyms) : ${l.synonymsCount === 0 ? 'aucune (renvoyer [])' : `${l.synonymsCount} au plus`} ;
 - chaque faux sens (distractors) : ${l.definition} caractères, de longueur proche de la vraie ;
 - chaque phrase piège (termDistractors) : ${l.term} caractères.
@@ -77,12 +77,19 @@ Préfère toujours la formulation la plus courte et la plus claire.`;
 
 /** Normalise une fiche venant de l'IA : coupe les listes, retire les exemples trop longs. */
 export function fitLists<
-  T extends { examples?: string[]; synonyms?: string[]; termDistractors?: string[] },
+  T extends {
+    kind?: string;
+    examples?: string[];
+    synonyms?: string[];
+    termDistractors?: string[];
+  },
 >(c: T, l: Limits): T {
   const out = { ...c };
   if (out.examples) {
     const ok = out.examples.filter((e) => within(e, l.example, AI_TOLERANCE));
-    out.examples = (ok.length ? ok : out.examples).slice(0, l.examplesCount);
+    // Une technique peut avoir un exemple de plus : une ligne par étape (avis, raison, exemple).
+    const max = l.examplesCount + (out.kind === 'technique' ? 1 : 0);
+    out.examples = (ok.length ? ok : out.examples).slice(0, max);
   }
   if (out.synonyms) out.synonyms = out.synonyms.slice(0, l.synonymsCount);
   if (out.termDistractors)
