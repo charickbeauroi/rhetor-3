@@ -19,6 +19,10 @@ vi.mock('./cloud', () => ({
   currentUser: () => null,
   onUserChange: () => () => undefined,
   signOut: () => undefined,
+  isAdmin: () => false,
+  fetchAccess: async () => true,
+  touchProfile: async () => undefined,
+  fetchSeries: async () => [],
   pullRecords: async (since: string, offset: number, limit: number) =>
     [...server.values()]
       .filter((r) => r.server_seen_at > since)

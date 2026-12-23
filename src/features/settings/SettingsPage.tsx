@@ -309,7 +309,7 @@ function DataSection() {
       everywhere: {
         title: 'Tout effacer, y compris en ligne ?',
         message:
-          'Toutes tes données seront supprimées de cet appareil, de ton compte en ligne et de tes autres appareils. Ton compte reste ouvert.',
+          'Toutes tes données de Rhetor III seront supprimées de cet appareil, de ton compte en ligne et de tes autres appareils. Ton compte Rhetor reste ouvert.',
         label: 'Tout effacer',
       },
       account: {
@@ -449,12 +449,6 @@ function DataSection() {
                 onClick={() => wipe('everywhere')}
               >
                 <Trash2 size={18} /> Tout effacer, y compris en ligne
-              </button>
-              <button
-                className="btn-ghost w-full text-[14px] text-danger"
-                onClick={() => wipe('account')}
-              >
-                Supprimer mon compte
               </button>
             </>
           )}

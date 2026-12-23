@@ -214,3 +214,21 @@ Choix faits là où le cahier des charges laissait la place, en privilégiant le
   (horodatage serveur). Règles : `firestore.rules`.
 - Rappel quotidien indisponible dans Rhetor III (pas de serveur d’envoi planifié sur la
   formule gratuite de Firebase).
+
+## Compte Rhetor commun (décembre 2026)
+
+- Les trois apps partagent un seul compte : Firebase (projet `rhetor-iii`), connexion Google.
+  Chaque app garde ses données à part : `users/{uid}/r1`, `users/{uid}/r2`, `users/{uid}/records`
+  (Rhetor III). Les clients Google de Rhetor I et II sont dans la liste d'autorisation du projet.
+- Accès obligatoire : plus de « Continuer sans compte ». Un compte doit être activé par l'admin
+  (`access/{uid}`), un seul accès pour les trois apps. Le dernier état connu est gardé sur
+  l'appareil (l'app marche hors ligne une fois activée).
+- Cartes envoyées par l'équipe : séries `series/{id}` publiées depuis l'espace admin
+  (rhetor-admin.pages.dev). Sur l'accueil, interrupteur « Nos cartes · N » / « Cartes de l'IA ».
+  « Enregistrer » copie la carte dans le dossier « Cartes reçues ». Les cartes non enregistrées
+  disparaissent à la fin du 30 de chaque mois (dernier jour pour un mois plus court).
+- « Supprimer mon compte » retiré : le compte est commun ; « Tout effacer, y compris en ligne »
+  n'efface que les données de cette app.
+- Rhetor I et II quittent Supabase (projets gardés tels quels en sauvegarde). Les données de
+  l'appareil remontent dans le compte commun à la première connexion. Le rappel quotidien de
+  Rhetor I n'est plus disponible (il dépendait de Supabase).

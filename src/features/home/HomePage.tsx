@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { db } from '@/db/db';
-import { DailyCards, DAILY_COUNT } from './DailyCards';
+import { HomeDecks } from '@/features/inbox/HomeDecks';
 import { SuiteShoutout } from '@/features/suite/RhetorSuite';
 import { ProgressRing } from '@/components/ProgressRing';
 import { useSettings, spring } from '@/app/hooks';
@@ -138,13 +138,13 @@ export function HomePage() {
           {greeting()}
           {settings.profile?.nickname ? `, ${settings.profile.nickname}` : ''}.
         </h1>
-        <p className="mt-1 text-[15px] text-muted">Tes {DAILY_COUNT} cartes du jour</p>
+        <p className="mt-1 text-[15px] text-muted">Tes nouvelles cartes</p>
       </motion.header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
         {/* Colonne gauche (ordinateur) / haut (téléphone) : les cartes du jour. */}
-        <motion.section {...fade(1)} aria-label="Cartes du jour" className="pb-2 lg:pt-2">
-          <DailyCards />
+        <motion.section {...fade(1)} aria-label="Cartes à découvrir" className="pb-2 lg:pt-2">
+          <HomeDecks />
         </motion.section>
 
         {/* Ordinateur : colonne de droite. */}

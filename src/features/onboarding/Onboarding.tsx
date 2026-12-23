@@ -195,12 +195,6 @@ export function Onboarding() {
               cet appareil.
             </p>
           )}
-          <button
-            className="btn-ghost w-full text-[15px] text-muted"
-            onClick={() => setStep('profil')}
-          >
-            Continuer sans compte
-          </button>
         </div>
         {googleSignInEnabled && (
           <p className="mt-6 text-center text-[13px] leading-relaxed text-muted">

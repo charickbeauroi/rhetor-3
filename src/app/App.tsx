@@ -17,9 +17,11 @@ import { ProgressWatcher } from '@/features/progress/ProgressWatcher';
 import { useSync } from '@/sync/useSync';
 import { useReducedMotion } from './hooks';
 import { useSession } from './sessionStore';
+import { AccessGate, useAccessAllowed } from './AccessGate';
 
 export function App() {
   const reduce = useReducedMotion();
+  const allowed = useAccessAllowed();
   const settings = useLiveQuery(() => db.settings.get('main'), []);
   useSync();
 
@@ -33,7 +35,9 @@ export function App() {
     <ErrorBoundary>
       <MotionConfig reducedMotion={reduce ? 'always' : 'never'}>
         <ThemeController />
-        {settings === undefined ? null : settings.onboardingDone ? (
+        {settings === undefined ? null : !allowed ? (
+          <AccessGate />
+        ) : settings.onboardingDone ? (
           <>
             <RouterProvider router={router} />
             <ProgressWatcher />

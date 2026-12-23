@@ -61,7 +61,7 @@ function DailyError({ message, onRetry }: { message: string; onRetry: () => void
 }
 
 /** Petit rond ✓ : gris = pas retenue ; vert = enregistrée dans la collection. */
-function SaveToggle({
+export function SaveToggle({
   saved,
   term,
   onToggle,

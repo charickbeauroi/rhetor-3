@@ -1,9 +1,40 @@
 rules_version = '2';
-// Rhetor III : chaque compte ne lit et n'écrit que ses propres enregistrements.
+// Compte Rhetor commun aux trois apps (Rhetor I, II et III).
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/records/{doc} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['isidorehf@gmail.com'];
+    }
+    function isActive() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/access/$(request.auth.uid))
+        && get(/databases/$(database)/documents/access/$(request.auth.uid)).data.active == true;
+    }
+
+    // Fiche visible par l'admin (nom, e-mail, dernières visites).
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    // Données de chaque app : chacun chez soi ; l'admin peut lire (envoi de séries).
+    match /users/{uid}/{collection}/{doc} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    // Accès (un seul pour les trois apps) : activé par l'admin seulement.
+    match /access/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    // Séries de cartes envoyées par l'équipe.
+    match /series/{id} {
+      allow read: if isAdmin() || isActive();
+      allow write: if isAdmin();
     }
   }
 }

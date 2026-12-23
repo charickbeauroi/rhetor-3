@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { toast } from '@/app/toastStore';
 import { completeGoogleReturn } from './googleSignIn';
 import { cloudEnabled, currentUser, onUserChange, signOut, type CloudUser } from './cloud';
+import { initAccess, useAccess } from './access';
 
 export interface Account {
   id: string;
@@ -25,6 +26,7 @@ export const useAuth = create<AuthState>((set) => ({
   account: null,
   signOut: async () => {
     signOut();
+    useAccess.setState({ status: 'unknown' });
     set({ account: null });
   },
 }));
@@ -32,7 +34,11 @@ export const useAuth = create<AuthState>((set) => ({
 /** À appeler une fois au démarrage : récupère la session (y compris au retour de Google). */
 export function initAuth() {
   if (!cloudEnabled) return;
-  onUserChange((u) => useAuth.setState({ account: toAccount(u), ready: true }));
+  onUserChange((u) => {
+    useAuth.setState({ account: toAccount(u), ready: true });
+    useAccess.setState({ status: 'unknown' });
+    void useAccess.getState().check();
+  });
   void (async () => {
     try {
       await completeGoogleReturn();
@@ -40,5 +46,6 @@ export function initAuth() {
       toast('La connexion Google n’a pas abouti. Réessaie.', { tone: 'erreur' });
     }
     useAuth.setState({ account: toAccount(currentUser()), ready: true });
+    initAccess();
   })();
 }

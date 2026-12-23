@@ -1,12 +1,14 @@
 /**
- * Compte en ligne de Rhetor III : Firebase (Authentication + Firestore), par leurs API REST.
- * Pas de SDK : l'app reste légère et le code tient ici.
+ * Compte Rhetor (commun aux trois apps) : Firebase (Authentication + Firestore), par leurs API
+ * REST. Pas de SDK : l'app reste légère et le code tient ici.
  *
  * - Connexion : le jeton Google (bouton officiel) est échangé contre une session Firebase
  *   (accounts:signInWithIdp). La session (jeton + jeton de renouvellement) reste sur l'appareil.
- * - Données : une copie par utilisateur, users/{uid}/records/{kind}__{id}, protégée par les
- *   règles Firestore (chacun ne lit et n'écrit que chez lui).
+ * - Données : une copie par utilisateur et par app, users/{uid}/{collection}/{kind}__{id},
+ *   protégée par les règles Firestore (chacun ne lit et n'écrit que chez lui).
+ * - Accès : access/{uid} (écrit par l'admin seulement). Séries envoyées : series/{id}.
  */
+import { ADMIN_EMAILS, APP_ID, CLOUD_COLLECTION, STORAGE_PREFIX } from './app';
 
 const API_KEY = import.meta.env.VITE_FIREBASE_API_KEY as string | undefined;
 const PROJECT = import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined;
@@ -16,7 +18,7 @@ export const cloudEnabled = !!(API_KEY && PROJECT);
 
 const DB = `projects/${PROJECT}/databases/(default)/documents`;
 const FS = `https://firestore.googleapis.com/v1/${DB}`;
-const SESSION_KEY = 'rhetor3-session';
+const SESSION_KEY = `${STORAGE_PREFIX}-session`;
 
 export interface CloudUser {
   uid: string;
@@ -200,7 +202,7 @@ interface FsDoc {
 
 const docId = (kind: string, id: string) => `${kind}__${id.replace(/\//g, '∕')}`;
 const docName = (uid: string, kind: string, id: string) =>
-  `${DB}/users/${uid}/records/${docId(kind, id)}`;
+  `${DB}/users/${uid}/${CLOUD_COLLECTION}/${docId(kind, id)}`;
 
 function rowOf(d: FsDoc): CloudRow | null {
   const f = d.fields ?? {};
@@ -228,12 +230,12 @@ function rowOf(d: FsDoc): CloudRow | null {
   };
 }
 
-async function authed<T>(path: string, body: unknown): Promise<T> {
+async function authed<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
   const token = await idToken();
   return call<T>(`${FS}${path}`, {
-    method: 'POST',
+    method,
     headers: { Authorization: `Bearer ${token}` },
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
 
@@ -243,7 +245,7 @@ export async function pullRecords(since: string, offset: number, limit: number) 
   if (!uid) throw new Error('Connecte-toi d’abord à ton compte.');
   const res = await authed<{ document?: FsDoc }[]>(`/users/${uid}:runQuery`, {
     structuredQuery: {
-      from: [{ collectionId: 'records' }],
+      from: [{ collectionId: CLOUD_COLLECTION }],
       where: {
         fieldFilter: {
           field: { fieldPath: 'serverSeenAt' },
@@ -325,7 +327,7 @@ export async function wipeMyData(): Promise<void> {
   if (!uid) return;
   for (;;) {
     const res = await authed<{ document?: FsDoc }[]>(`/users/${uid}:runQuery`, {
-      structuredQuery: { from: [{ collectionId: 'records' }], limit: 400 },
+      structuredQuery: { from: [{ collectionId: CLOUD_COLLECTION }], limit: 400 },
     });
     const docs = res.flatMap((r) => (r.document ? [r.document.name] : []));
     if (!docs.length) return;
@@ -334,13 +336,99 @@ export async function wipeMyData(): Promise<void> {
   }
 }
 
-/** Supprime les données puis le compte Firebase lui-même. */
+/**
+ * « Supprimer mon compte » dans une app : le compte Rhetor est commun aux trois apps, donc on
+ * efface seulement les données de cette app, puis on se déconnecte.
+ */
 export async function deleteMyAccount(): Promise<void> {
   await wipeMyData();
-  const token = await idToken();
-  await call(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${API_KEY}`, {
-    method: 'POST',
-    body: JSON.stringify({ idToken: token }),
-  });
   signOut();
+}
+
+/* ───────────── Admin, accès, profil ───────────── */
+
+export const isAdmin = (u: CloudUser | null = currentUser()) =>
+  !!u?.email && ADMIN_EMAILS.includes(u.email.toLowerCase());
+
+/** L'accès du compte est-il activé ? (null : impossible de vérifier, ex. hors ligne) */
+export async function fetchAccess(): Promise<boolean | null> {
+  const uid = currentUser()?.uid;
+  if (!uid) return false;
+  try {
+    const d = await authed<FsDoc>(`/access/${uid}`, undefined, 'GET');
+    return (d.fields?.active as { booleanValue?: boolean } | undefined)?.booleanValue === true;
+  } catch (e) {
+    if ((e as { status?: number }).status === 404) return false;
+    return null;
+  }
+}
+
+/** Met à jour la fiche visible par l'admin (nom, e-mail, dernière visite dans cette app). */
+export async function touchProfile(): Promise<void> {
+  const s = readSession();
+  if (!s) return;
+  const fields: Record<string, unknown> = {
+    email: { stringValue: s.email ?? '' },
+    name: { stringValue: s.name ?? '' },
+    photo: { stringValue: s.avatar ?? '' },
+    apps: {
+      mapValue: { fields: { [APP_ID]: { timestampValue: new Date().toISOString() } } },
+    },
+  };
+  const mask = ['email', 'name', 'photo', `apps.${APP_ID}`]
+    .map((f) => `updateMask.fieldPaths=${encodeURIComponent(f)}`)
+    .join('&');
+  await authed(`/users/${s.uid}?${mask}`, { fields }, 'PATCH');
+}
+
+export interface Series {
+  id: string;
+  app: string;
+  title: string;
+  publishAt: number;
+  cards: Record<string, unknown>[];
+}
+
+/** Séries de cette app publiées depuis `since` (ms), les plus anciennes d'abord. */
+export async function fetchSeries(since: number): Promise<Series[]> {
+  const res = await authed<{ document?: FsDoc }[]>(':runQuery', {
+    structuredQuery: {
+      from: [{ collectionId: 'series' }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: 'publishAt' },
+          op: 'GREATER_THAN_OR_EQUAL',
+          value: { timestampValue: new Date(since).toISOString() },
+        },
+      },
+      orderBy: [{ field: { fieldPath: 'publishAt' }, direction: 'ASCENDING' }],
+      limit: 200,
+    },
+  });
+  const now = Date.now();
+  const out: Series[] = [];
+  for (const r of res) {
+    const d = r.document;
+    if (!d) continue;
+    const f = d.fields ?? {};
+    const str = (k: string) => (f[k] as { stringValue?: string } | undefined)?.stringValue;
+    const at = Date.parse(
+      (f.publishAt as { timestampValue?: string } | undefined)?.timestampValue ?? '',
+    );
+    if (str('app') !== APP_ID || !(at <= now)) continue;
+    let cards: Record<string, unknown>[] = [];
+    try {
+      cards = JSON.parse(str('cards') ?? '[]') as Record<string, unknown>[];
+    } catch {
+      cards = [];
+    }
+    out.push({
+      id: d.name.split('/').pop()!,
+      app: APP_ID,
+      title: str('title') ?? '',
+      publishAt: at,
+      cards,
+    });
+  }
+  return out;
 }
