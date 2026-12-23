@@ -122,19 +122,15 @@ export function userStats(rows: CloudRow[], app: AppId, now = Date.now()): UserS
     .filter((s) => s.reviewed || s.added || s.points)
     .map((s) => s.date)
     .sort();
+  const kindKeys = cards.map((c) => c.kind);
+  const levelKeys = cards.map((c) => c.level);
   const folderCounts = new Map<string, number>();
   for (const c of cards)
     if (c.folder) folderCounts.set(c.folder, (folderCounts.get(c.folder) ?? 0) + 1);
   return {
     cards,
-    byKind: count(
-      cards.map((c) => c.kind),
-      info.kinds,
-    ),
-    byLevel: count(
-      cards.map((c) => c.level),
-      info.levels,
-    ),
+    byKind: count(kindKeys, info.kinds),
+    byLevel: count(levelKeys, info.levels),
     folders: folderRows
       .map((f) => ({ name: f.name, count: folderCounts.get(f.name) ?? 0 }))
       .sort((a, b) => b.count - a.count),
