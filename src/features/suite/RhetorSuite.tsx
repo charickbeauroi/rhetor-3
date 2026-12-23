@@ -31,7 +31,7 @@ export const SUITE: SuiteApp[] = [
   {
     id: 'II',
     name: 'Rhetor II',
-    purpose: 'Dire avec élégance les mots du quotidien',
+    purpose: 'Remplacer les mots passe-partout',
     description:
       'Pour chaque mot familier, argotique ou vulgaire : des mots élégants et des expressions soignées à dire à la place, avec des jeux pour en prendre l’habitude.',
     color: '#2b7a60',
