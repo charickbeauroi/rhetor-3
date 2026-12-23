@@ -68,7 +68,12 @@ export function InboxCards() {
     if (r === 'saved') {
       haptic([6, 30, 6]);
       tone('ok');
-      toast(`« ${item.card.term} » enregistrée dans « ${INBOX_FOLDER} »`, { tone: 'succes' });
+      toast(
+        `« ${item.card.term} » enregistrée${
+          (item.card.kind as string) === 'piege' ? '' : ` dans « ${INBOX_FOLDER} »`
+        }`,
+        { tone: 'succes' },
+      );
     } else if (r === 'removed') {
       haptic(4);
       toast(`« ${item.card.term} » retirée de ta collection`);
@@ -80,7 +85,7 @@ export function InboxCards() {
   if (!list.length)
     return (
       <Card3D
-        card={WAIT_CARD as unknown as Card}
+        card={WAIT_CARD as Card}
         className="mx-auto aspect-[3/4] w-full max-w-[340px]"
         label="Aucune carte reçue"
         front={

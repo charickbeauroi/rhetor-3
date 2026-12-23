@@ -72,7 +72,7 @@ async function summary(): Promise<UsageSummary> {
     points,
     level: levelOf(points).name,
     streak: computeStreak(stats),
-    saved: inbox ? cards.filter((c) => c.folderId === inbox).length : 0,
+    saved: cards.filter((c) => (inbox && c.folderId === inbox) || c.tags?.includes('reçue')).length,
   };
 }
 

@@ -21,7 +21,7 @@ export const APP_INFO: Record<AppId, AppInfo> = {
   },
   r2: {
     name: 'Rhetor II',
-    kinds: { mot: 'Mots', expression: 'Phrases' },
+    kinds: { mot: 'Mots', expression: 'Phrases', piege: 'Pièges' },
     levels: { courant: 'Courant', familier: 'Familier', argot: 'Argot', vulgaire: 'Vulgaire' },
   },
   r3: {

@@ -16,6 +16,10 @@ import { STORAGE_PREFIX } from '@/sync/app';
 import { currentUser, fetchSeries, type Series } from '@/sync/cloud';
 
 export const INBOX_FOLDER = 'Cartes reçues';
+/** Étiquette des cartes enregistrées depuis les cartes reçues (elles peuvent être ailleurs). */
+export const INBOX_TAG = 'reçue';
+/** Les pièges (Rhetor II) vont dans le dossier de leur catégorie, pas dans « Cartes reçues ». */
+const ownFolder = (c: { kind?: string }) => c.kind === 'piege';
 const CACHE_KEY = `${STORAGE_PREFIX}-inbox`;
 
 /** Lendemain du 30 du mois (ou du dernier jour d'un mois plus court), à minuit. */
@@ -120,7 +124,7 @@ export async function toggleInboxSave(item: InboxItem): Promise<'saved' | 'remov
   const same = await db.cards.filter((c) => normalizeTerm(c.term) === n).toArray();
   if (same.length) {
     const folderId = await inboxFolderId();
-    const mine = same.find((c) => c.folderId === folderId);
+    const mine = same.find((c) => c.folderId === folderId || c.tags?.includes(INBOX_TAG));
     if (!mine) return 'duplicate';
     await db.cards.delete(mine.id);
     return 'removed';
@@ -131,7 +135,8 @@ export async function toggleInboxSave(item: InboxItem): Promise<'saved' | 'remov
   const card = newCard({
     ...(raw as Partial<Card>),
     term: item.card.term,
-    folderId: await inboxFolderId(),
+    folderId: ownFolder(item.card) ? undefined : await inboxFolderId(),
+    tags: [...new Set([...(item.card.tags ?? []), INBOX_TAG])],
     source: 'manuel',
   });
   await saveCard(card, true);
