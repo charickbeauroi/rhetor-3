@@ -11,6 +11,7 @@ import { CollectionPage } from '@/features/collection/CollectionPage';
 import { ReviewPage } from '@/features/review/ReviewPage';
 import { GamePage } from '@/features/game/GamePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { OralPage } from '@/features/oral/OralPage';
 import { AdminPage } from '@/features/admin/AdminPage';
 
 export const router = createBrowserRouter([
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
       { path: 'utilise-le', element: <UseItPage /> },
       { path: 'utilise-le/:id', element: <UseItPage /> },
       { path: 'admin', element: <AdminPage /> },
+      { path: 'oral', element: <OralPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

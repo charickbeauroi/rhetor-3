@@ -198,17 +198,57 @@ export interface Settings {
   schemaVersion: number;
 }
 
+/** Exercices oraux : un mot dans 5 phrases, ou plusieurs mots dans un même discours. */
+export type OralMode = 'oral-phrases' | 'oral-discours';
+
 export interface GameSession {
   id: string;
   date: number;
-  mode: GameMode;
+  mode: GameMode | OralMode;
   content: GameContent;
   score: number;
   correct: number;
   total: number;
   bestStreak: number;
   /** Examen du jour (compte pour les points et les badges) ou entraînement libre. */
-  kind?: 'examen' | 'entrainement';
+  kind?: 'examen' | 'entrainement' | 'oral';
+}
+
+/** Note d'un critère d'exercice oral (0–100), avec un commentaire court. */
+export interface OralCriterion {
+  key: string;
+  label: string;
+  score: number;
+  comment: string;
+}
+
+export interface OralResult {
+  /** Note finale sur 100 (moyenne pondérée des critères). */
+  score: number;
+  criteria: OralCriterion[];
+  words: { word: string; used: boolean; count: number; correct: boolean }[];
+  /** Nombre de phrases différentes et correctes (exercice « un mot, 5 phrases »). */
+  sentences: number;
+  /** Tics de langage entendus (« euh », « du coup »…). */
+  fillers: number;
+  transcript: string;
+  feedback: string;
+  better: string;
+  points: number;
+}
+
+/** Enregistrement d'un exercice oral : gardé sur l'appareil seulement (jamais synchronisé). */
+export interface Recording {
+  id: string;
+  createdAt: number;
+  mode: OralMode;
+  words: string[];
+  /** Durée réelle en secondes (120 au plus). */
+  seconds: number;
+  audio: Blob;
+  status: 'pending' | 'done' | 'error';
+  error?: string;
+  result?: OralResult;
 }
 
 /** Une carte du jour : nouvelle (IA) ou tirée de la collection. */

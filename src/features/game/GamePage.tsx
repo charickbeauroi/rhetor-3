@@ -7,6 +7,7 @@ import {
   Flame,
   Gamepad2,
   GraduationCap,
+  Mic,
   PenTool,
   Sparkles,
   Timer,
@@ -833,6 +834,23 @@ export function GamePage() {
             <span className="block text-[13.5px] text-muted">
               Glisse une de tes phrases dans un passage de discours : l’IA le corrige et te propose
               mieux.
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-muted" />
+        </Link>
+
+        <Link
+          to="/oral"
+          className="card-surface flex items-center gap-4 p-5 transition hover:shadow-float active:scale-[0.99]"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+            <Mic size={22} />
+          </span>
+          <span className="flex-1">
+            <span className="block text-[16px] font-semibold">Exercices oraux</span>
+            <span className="block text-[13.5px] text-muted">
+              2 minutes pour parler : un mot dans 5 phrases, ou un discours avec des mots imposés.
+              L’IA t’écoute et te note.
             </span>
           </span>
           <ChevronRight size={18} className="text-muted" />

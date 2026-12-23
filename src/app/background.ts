@@ -4,6 +4,7 @@ import { catchUpKits } from '@/ai/background';
 import { useOnline } from './hooks';
 import { usePending } from './pendingStore';
 import { toast } from './toastStore';
+import { processPending } from '@/features/oral/oral';
 
 export function useBackgroundTasks() {
   const online = useOnline();
@@ -25,6 +26,12 @@ export function useBackgroundTasks() {
         });
       }
       wasOffline.current = false;
+      // Exercices oraux enregistrés hors ligne : corrigés maintenant.
+      const oral = await processPending().catch(() => 0);
+      if (oral > 0)
+        toast(oral > 1 ? `${oral} exercices oraux corrigés` : '1 exercice oral corrigé', {
+          tone: 'succes',
+        });
       // Kits d'exercices manquants puis renouvellement des pièges, par lots de 10 cartes.
       for (let i = 0; i < 5 && !cancelled; i++) {
         const n = await catchUpKits(2).catch(() => 0);

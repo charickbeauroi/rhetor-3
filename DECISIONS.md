@@ -239,3 +239,11 @@ Choix faits là où le cahier des charges laissait la place, en privilégiant le
 - Séries : brouillon gardé sur l'appareil, alimenté par l'IA (clés de l'app), un fichier Excel/CSV, le code CSV d'une autre IA ou un dossier de la collection ; publication dans `series/{id}` pour cette app seulement (60 cartes au plus).
 - Statistiques : chaque app met à jour, au plus une fois par heure, un résumé dans `users/{uid}.usage.{app}` (cartes, dossiers, points, niveau, série, cartes reçues enregistrées). Le détail d'un compte (cartes, types, niveaux, trophées, activité) est lu dans ses données, pour n'importe laquelle des trois apps.
 - Le site séparé rhetor-admin.pages.dev renvoie maintenant vers les apps.
+
+## Capsules mémo et exercices oraux (décembre 2026)
+- Nouveau type de carte « technique » (capsule mémo) : `term` = situation, `reflex` = réflexe en un verbe, `definition` = clé, `examples` = 2 ou 3 lignes courtes (une de plus autorisée que pour les autres cartes). Jeu : situation → clé, clé → situation.
+- Prompts : style « fiche mémo », plus bref, pour toutes les cartes de Rhetor III.
+- Exercices oraux (route /oral, depuis Jouer) : 120 s au plus, arrêt manuel ou automatique, compte à rebours visible. « Un mot, 5 phrases » et « Discours imposé » (5 mots). Mots tirés des formules courtes de la collection, sinon de connecteurs courants.
+- L'audio reste sur l'appareil (table Dexie `recordings`, non synchronisée, 20 derniers gardés). Converti en WAV 16 kHz mono puis transcrit par Gemini (écoute directe) ou Whisper (Groq / OpenAI), en gardant les hésitations ; la note est donnée par l'IA texte habituelle selon des critères pondérés affichés avant l'exercice ; la note finale est calculée dans l'app.
+- Points : jusqu'à 80 selon la note, +20 si l'objectif est atteint ; seuls les 3 premiers exercices oraux du jour rapportent des points. Un exercice compte comme activité du jour (série). Les points font monter le niveau, donc comptent pour les trophées de niveau et de série.
+- Hors ligne : l'exercice est enregistré et mis en attente, corrigé automatiquement au retour de la connexion.

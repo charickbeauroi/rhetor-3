@@ -7,6 +7,7 @@ import type {
   ImportBatch,
   GameSession,
   Provider,
+  Recording,
   Settings,
   SyncEntry,
 } from './types';
@@ -23,6 +24,7 @@ export class RhetorDB extends Dexie {
   folders!: Table<Folder, string>;
   imports!: Table<ImportBatch, string>;
   syncState!: Table<SyncEntry, string>;
+  recordings!: Table<Recording, string>;
 
   constructor() {
     super('rhetor3');
@@ -107,6 +109,8 @@ export class RhetorDB extends Dexie {
           }
         }),
     );
+    // v8 : exercices oraux (enregistrements gardés sur l'appareil, jamais synchronisés).
+    this.version(8).stores({ recordings: 'id, createdAt, status' });
   }
 }
 
