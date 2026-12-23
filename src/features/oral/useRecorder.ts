@@ -17,7 +17,8 @@ function pickMime(): string | undefined {
 export function useRecorder(maxSeconds: number) {
   const [state, setState] = useState<RecState>(() =>
     typeof navigator !== 'undefined' &&
-    navigator.mediaDevices?.getUserMedia &&
+    'mediaDevices' in navigator &&
+    typeof navigator.mediaDevices.getUserMedia === 'function' &&
     pickMime() !== undefined
       ? 'idle'
       : 'unsupported',
