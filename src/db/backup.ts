@@ -53,6 +53,15 @@ const cardSchema = z.object({
   kitPlays: z.number().optional(),
   folderId: z.string().optional(),
   importId: z.string().optional(),
+  videoRef: z
+    .object({
+      url: z.string(),
+      t: z.number(),
+      title: z.string().optional(),
+      quote: z.string().optional(),
+    })
+    .optional()
+    .catch(undefined),
   tags: z.array(z.string()).default([]),
   favorite: z.boolean().default(false),
   source: z.enum(['ia-aleatoire', 'manuel', 'manuel-ia']).default('manuel'),

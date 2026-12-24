@@ -61,6 +61,8 @@ export interface Card {
   folderId?: string;
   /** Import Excel d'où vient la carte (en plus de son dossier). */
   importId?: string;
+  /** Carte tirée d'une vidéo YouTube : lien, moment (s), titre et phrase entendue. */
+  videoRef?: { url: string; t: number; title?: string; quote?: string };
   tags: string[];
   favorite: boolean;
   source: CardSource;

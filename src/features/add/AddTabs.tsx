@@ -1,4 +1,4 @@
-import { ListPlus, PenLine, Sparkles } from 'lucide-react';
+import { Clapperboard, ListPlus, PenLine, Sparkles } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 
@@ -6,6 +6,7 @@ export const ADD_TABS = [
   { to: '/generer', label: 'Générer', icon: Sparkles },
   { to: '/ajouter', label: 'Écrire', icon: PenLine },
   { to: '/importer', label: 'Importer', icon: ListPlus },
+  { to: '/video', label: 'Vidéo', icon: Clapperboard },
 ] as const;
 
 const KEY = 'rhetor.ajouter.onglet';

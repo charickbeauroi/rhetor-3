@@ -55,7 +55,7 @@ async function knownTerms(): Promise<Set<string>> {
   return new Set((await db.cards.toArray()).map((c) => normalizeTerm(c.term)));
 }
 
-function toDraft(
+export function toDraft(
   item: TermItem,
   input: string,
   opts: ImportState['options'],

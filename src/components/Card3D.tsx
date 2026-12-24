@@ -30,6 +30,7 @@ export type CardFace = Pick<Card, 'term' | 'kind' | 'level'> &
       | 'origin'
       | 'register'
       | 'favorite'
+      | 'videoRef'
       | 'context'
       | 'author'
       | 'work'
@@ -336,6 +337,7 @@ export function CardDetails({
             <p className="text-[14px] text-example">{card.synonyms.join(' · ')}</p>
           </Fold>
         )}
+        <VideoSource card={card} />
       </div>
     </div>
   );
@@ -399,6 +401,7 @@ function TechniqueDetails({
             {card.context}
           </p>
         )}
+        <VideoSource card={card} />
       </div>
     </div>
   );
@@ -411,6 +414,26 @@ export function Source({ card, className = '' }: { card: CardFace; className?: s
     <div className={`text-[12.5px] italic text-meta ${className}`}>
       — {[card.author, card.work].filter(Boolean).join(', ')}
     </div>
+  );
+}
+
+/** Carte tirée d'une vidéo : lien vers le moment où le mot est dit. */
+function VideoSource({ card }: { card: CardFace }) {
+  const v = card.videoRef;
+  if (!v) return null;
+  const s = Math.max(0, Math.floor(v.t));
+  const sep = v.url.includes('?') ? '&' : '?';
+  return (
+    <a
+      href={`${v.url}${sep}t=${s}s`}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      className="mx-auto mt-3 flex max-w-[30ch] items-center justify-center gap-1.5 text-[12.5px] font-medium text-accent"
+    >
+      ▶ Écouter dans la vidéo ({Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')})
+    </a>
   );
 }
 
