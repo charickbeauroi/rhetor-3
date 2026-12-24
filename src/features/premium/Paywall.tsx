@@ -20,6 +20,7 @@ import { useAuth } from '@/sync/authStore';
 import { useAccess } from '@/sync/access';
 import { APP_ID, WHATSAPP } from '@/sync/app';
 import { PRICE, PRICE_PERIOD, usePaywall, usePremium } from './premium';
+import { payNow, useAccountAutomation } from './billing';
 
 const PERKS: { icon: typeof Sparkles; text: string }[] = [
   {
@@ -57,8 +58,15 @@ function useActivation() {
 }
 
 /** Bloc commun : prix, avantages, étapes et boutons. */
-function Offer({ reason }: { reason?: string }) {
+function Offer({ reason, onPaid }: { reason?: string; onPaid?: () => void }) {
   const { whatsapp, checking, verify } = useActivation();
+  const [paying, setPaying] = useState(false);
+  const pay = async () => {
+    setPaying(true);
+    const ok = await payNow();
+    setPaying(false);
+    if (ok) onPaid?.();
+  };
   return (
     <>
       {reason && (
@@ -78,19 +86,24 @@ function Offer({ reason }: { reason?: string }) {
       </ul>
       <ol className="mt-5 space-y-1.5 rounded-2xl bg-ink/[0.03] p-4 text-[14px] text-muted">
         <li>
-          <b className="text-ink">1.</b> Écris-nous sur WhatsApp.
+          <b className="text-ink">1.</b> Touche « Payer » et règle {PRICE} par Mobile Money.
         </li>
         <li>
-          <b className="text-ink">2.</b> Paie {PRICE} par Mobile Money.
+          <b className="text-ink">2.</b> Ton compte s’active tout de suite, pour un an, sur les
+          trois apps.
         </li>
-        <li>
-          <b className="text-ink">3.</b> Ton compte est activé pour un an, sur les trois apps.
+        <li className="pt-1 text-[12.5px]">
+          Version bêta : pour l’instant, l’activation est offerte.
         </li>
       </ol>
       <div className="mt-5 space-y-2.5">
+        <button className="btn-primary w-full" disabled={paying} onClick={() => void pay()}>
+          {paying ? <Loader2 size={18} className="animate-spin" /> : <Crown size={18} />} Payer{' '}
+          {PRICE}
+        </button>
         {whatsapp && (
-          <a className="btn-primary w-full" href={whatsapp} target="_blank" rel="noreferrer">
-            <MessageCircle size={18} /> Activer mon compte sur WhatsApp
+          <a className="btn-soft w-full" href={whatsapp} target="_blank" rel="noreferrer">
+            <MessageCircle size={18} /> Une question ? WhatsApp
           </a>
         )}
         <button className="btn-soft w-full" disabled={checking} onClick={() => void verify()}>
@@ -135,6 +148,7 @@ function PriceHeader() {
 
 /** Fenêtre d'activation, ouverte par requirePremium() n'importe où dans l'app. */
 export function PaywallSheet() {
+  useAccountAutomation();
   const { open, reason, hide } = usePaywall();
   const premium = usePremium();
   const trial = useAccess((s) => s.trial === true);
@@ -168,7 +182,7 @@ export function PaywallSheet() {
             </button>
             <PriceHeader />
             <div className="p-6">
-              <Offer reason={reason} />
+              <Offer reason={reason} onPaid={hide} />
               <button className="btn-ghost mt-2 w-full text-[14px] text-muted" onClick={hide}>
                 Plus tard
               </button>

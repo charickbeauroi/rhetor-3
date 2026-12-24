@@ -60,7 +60,11 @@ export function serverGeminiProvider(): Provider | null {
 export const serverKey = () => idToken();
 
 /** Adresse d'appel Gemini « generateContent » : directe avec une clé perso, ou via le serveur. */
-export function geminiEndpoint(p: Provider, key: string, model: string) {
+export function geminiEndpoint(
+  p: Provider,
+  key: string,
+  model: string,
+): { url: string; headers: Record<string, string> } {
   if (isServerProvider(p))
     return {
       url: `${AI_BASE}/gemini/${encodeURIComponent(model)}`,

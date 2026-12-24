@@ -204,6 +204,18 @@ export const contestApi = {
   profile: () => call<Profile>('profile'),
   report: (index: number, note: string, app: AppId = THIS_APP) =>
     call<{ ok: true }>('report', { app, index, note }),
+  // Compte : essai, paiement, parrainage
+  trialStart: () => call<{ ok: boolean; used?: boolean; until?: number }>('trial/start', {}),
+  pay: () =>
+    call<{
+      ok: true;
+      mode: string;
+      until: number;
+      receipt: { id: string; amount: number; price: number; date: number };
+      referralBonus: boolean;
+    }>('pay/start', {}),
+  referralMe: () => call<{ code: string; invited: number; rewarded: number }>('referral/me'),
+  referralClaim: (code: string) => call<{ ok: boolean }>('referral/claim', { code }),
   // Équipe
   adminExams: (app: AppId, from?: string, to?: string) =>
     call<AdminExams>(

@@ -43,6 +43,7 @@ import { decryptString } from '@/lib/crypto';
 import { enableEncryption } from '@/lib/keyVault';
 import { KIND_CHOICE_LABEL, LEVEL_LABEL, LEVELS, plural } from '@/lib/text';
 import type { CardKind, ExamMode, ThemeMode } from '@/db/types';
+import { ReferralSection } from '@/features/premium/ReferralSection';
 
 const EXAM_MODES: { value: ExamMode; label: string }[] = [
   { value: 'melange', label: 'Mélange' },
@@ -446,6 +447,10 @@ export function SettingsPage() {
         <InstallCard />
         <Section id="compte" title="Compte">
           <AccountSection />
+        </Section>
+
+        <Section id="parrainage" title="Parrainage">
+          <ReferralSection />
         </Section>
 
         <Section title="Apparence">

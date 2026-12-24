@@ -60,6 +60,9 @@ export interface Member {
   activatedAt?: number;
   /** Fin de l'accès payé (1 an après l'activation). */
   until?: number;
+  /** Essai de 7 jours en cours / activation bêta (paiement offert). */
+  trial?: boolean;
+  beta?: boolean;
 }
 
 /** Durée d'un accès payé. */
@@ -104,6 +107,8 @@ export async function listMembers(): Promise<Member[]> {
       active: bool(a?.active) && (time(a, 'until') ?? Infinity) > Date.now(),
       activatedAt: time(a, 'updatedAt'),
       until: time(a, 'until'),
+      trial: bool(a?.trial),
+      beta: bool(a?.beta),
     };
   });
   return out.sort((x, y) => lastSeen(y) - lastSeen(x));

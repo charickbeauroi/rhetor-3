@@ -5,6 +5,7 @@ import { useAuth } from '@/sync/authStore';
 import { useAccess } from '@/sync/access';
 import { WHATSAPP } from '@/sync/app';
 import { PRICE, PRICE_PERIOD } from './premium';
+import { payNow } from './billing';
 
 const DAY = 86_400_000;
 const KEY = 'rhetor-rappel-expiration';
@@ -98,14 +99,20 @@ export function ExpiryNudge() {
               .
             </p>
             <div className="mt-5 space-y-2">
+              <button
+                className="btn-primary w-full"
+                onClick={() => void payNow().then((ok) => ok && setOpen(false))}
+              >
+                {trial ? 'Activer' : 'Renouveler'} pour {PRICE}
+              </button>
               {WHATSAPP && (
                 <a
-                  className="btn-primary w-full"
+                  className="btn-soft w-full"
                   href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <MessageCircle size={18} /> {trial ? 'Activer' : 'Renouveler'} mon compte
+                  <MessageCircle size={18} /> Une question ? WhatsApp
                 </a>
               )}
               <button

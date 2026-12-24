@@ -180,7 +180,7 @@ export function MembersTab() {
                     {!team && m.until && (
                       <span className={m.active ? 'text-success' : 'text-danger'}>
                         {m.active
-                          ? `Payé jusqu’au ${frDate(m.until)}`
+                          ? `${m.trial ? 'Essai' : m.beta ? 'Bêta' : 'Payé'} jusqu’au ${frDate(m.until)}`
                           : `Expiré le ${frDate(m.until)}`}
                       </span>
                     )}
