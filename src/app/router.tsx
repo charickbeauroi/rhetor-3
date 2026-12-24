@@ -16,6 +16,7 @@ import { VideoPage } from '@/features/video/VideoPage';
 import { OralPage } from '@/features/oral/OralPage';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { PremiumRoute } from '@/features/premium/Paywall';
+import { LevelTestPage } from '@/features/levelTest/LevelTestPage';
 
 export const router = createBrowserRouter([
   {
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
       { path: 'reviser', element: <ReviewPage /> },
       { path: 'jouer', element: <GamePage /> },
       { path: 'parametres', element: <SettingsPage /> },
+      { path: 'test-niveau', element: <LevelTestPage /> },
       { path: 'concours', element: <ContestPage /> },
       { path: 'guide', element: <GuidePage /> },
       { path: 'statistiques', element: <StatsPage /> },

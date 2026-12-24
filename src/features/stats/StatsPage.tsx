@@ -14,6 +14,7 @@ import { BadgeArt } from '@/features/progress/BadgeArt';
 import { useProgress } from '@/features/progress/useProgress';
 import { ResetDialog } from '@/features/settings/ResetDialog';
 import { BarChart, Breakdown, Heatmap, LineChart, type Point } from './charts';
+import { LevelTestCard } from '@/features/levelTest/LevelTestPage';
 
 const short = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 const long = (d: Date) =>
@@ -159,6 +160,7 @@ export function StatsPage() {
       </header>
 
       <LevelCard index={lv.index} points={p.points} onReset={() => setResetOpen(true)} />
+      <LevelTestCard />
       <ResetDialog kind={resetOpen ? 'stats' : null} onClose={() => setResetOpen(false)} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

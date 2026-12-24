@@ -26,6 +26,7 @@ import { unseenLosses } from '@/features/progress/ProgressWatcher';
 import { BadgeArt } from '@/features/progress/BadgeArt';
 import { badgeById } from '@/features/progress/badges';
 import { FreeBanner } from '@/features/premium/Paywall';
+import { LevelTestCard } from '@/features/levelTest/LevelTestPage';
 
 function greeting() {
   const h = new Date().getHours();
@@ -148,8 +149,9 @@ export function HomePage() {
         {/* Colonne gauche (ordinateur) / haut (téléphone) : les cartes du jour. */}
         <motion.section {...fade(1)} aria-label="Cartes à découvrir" className="pb-2 lg:pt-2">
           <HomeDecks />
-          <div className="mt-6">
+          <div className="mt-6 space-y-4">
             <ContestCard />
+            <LevelTestCard onlyWhenDue />
           </div>
         </motion.section>
 
