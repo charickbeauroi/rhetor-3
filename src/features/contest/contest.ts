@@ -39,6 +39,11 @@ export interface Me {
   nextDayInMs: number;
   player: { name: string } | null;
   suggestedName: string;
+  /** Compte activé (payant) : un examen par jour ; sinon un par semaine et par app. */
+  premium: boolean;
+  /** Version gratuite : jour où l'examen gratuit de la semaine a été utilisé, par app. */
+  freeUsed: Partial<Record<AppId, string | null>> | null;
+  nextWeekInMs: number;
   today: Partial<
     Record<AppId, { done: boolean; started?: boolean; score?: number; correct?: number }>
   >;

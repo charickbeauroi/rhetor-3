@@ -20,6 +20,7 @@ import { Confetti } from '@/components/Confetti';
 import { Segmented } from '@/components/Segmented';
 import { WaitBar } from '@/components/WaitBar';
 import { haptic, tone } from '@/lib/haptics';
+import { requirePremium } from '@/features/premium/premium';
 import {
   contestApi,
   ContestError,
@@ -142,7 +143,13 @@ export function ContestPage() {
         ) : tab === 'examen' ? (
           <ExamHome
             me={me}
-            onStart={() => withName(() => setRunning(true))}
+            onStart={() =>
+              withName(() => {
+                const used = !me.premium && me.freeUsed?.[THIS_APP];
+                if (used && !requirePremium('Participer au concours tous les jours')) return;
+                setRunning(true);
+              })
+            }
             onBoard={() => setTab('classement')}
           />
         ) : tab === 'classement' ? (
@@ -267,6 +274,25 @@ function ExamHome({ me, onStart, onBoard }: { me: Me; onStart: () => void; onBoa
               )}
             </div>
           </>
+        ) : !attempt && !me.premium && me.freeUsed?.[THIS_APP] ? (
+          <>
+            <p className="mt-3 text-[22px] font-semibold leading-snug">
+              Ton examen gratuit de la semaine est fait
+            </p>
+            <p className="mt-1 text-[14.5px] text-white/85">
+              Joué le {frDay(me.freeUsed[THIS_APP]!)}. Prochain examen gratuit lundi
+              {me.nextWeekInMs > 86_400_000
+                ? `, dans ${Math.ceil(me.nextWeekInMs / 86_400_000)} jours`
+                : ''}
+              . Avec un compte activé, tu joues tous les jours.
+            </p>
+            <button
+              className="btn mt-5 bg-white px-6 text-[16px] text-accent shadow-soft"
+              onClick={() => requirePremium('Participer au concours tous les jours')}
+            >
+              Jouer tous les jours
+            </button>
+          </>
         ) : status === 'preparing' ? (
           <>
             <p className="mt-3 text-[20px] font-semibold">L’examen du jour se prépare…</p>
@@ -284,7 +310,12 @@ function ExamHome({ me, onStart, onBoard }: { me: Me; onStart: () => void; onBoa
               <li>
                 • {r.basePoints} points par bonne réponse, jusqu’à +{r.speedPoints} si tu es rapide.
               </li>
-              <li>• Un seul essai par jour : installe-toi au calme.</li>
+              <li>
+                •{' '}
+                {me.premium
+                  ? 'Un seul essai par jour : installe-toi au calme.'
+                  : 'Version gratuite : un examen par semaine. Installe-toi au calme.'}
+              </li>
             </ul>
             <button
               className="btn mt-5 bg-white px-6 text-[16px] text-accent shadow-soft"
@@ -409,6 +440,8 @@ function ExamRun({ me, onExit }: { me: Me; onExit: () => void }) {
         show(s.question, s.startsInMs ?? 0, s.leftMs ?? me.rules.timeMs);
       }
     } catch (e) {
+      if (e instanceof ContestError && e.data.needPremium)
+        requirePremium('Participer au concours tous les jours');
       setError(errText(e));
     }
   }, [show, me.rules.timeMs]);

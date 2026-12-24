@@ -14,6 +14,7 @@ import { applyForm, blankForm, lengthProblems } from '@/features/editor/cardForm
 import { useCardEditor } from '@/features/editor/useCardEditor';
 import { AIActions, CardFields, EditorNotes, SuggestionPanel } from '@/features/editor/CardEditor';
 import { AddHeader } from './AddTabs';
+import { BUILTIN_TEXT } from '@/features/premium/premium';
 
 export function AddPage() {
   const { limits } = useSettings();
@@ -33,6 +34,10 @@ export function AddPage() {
     }
     db.cards.get(id).then((c) => {
       if (!c) return nav('/collection', { replace: true });
+      if (c.builtin) {
+        toast(BUILTIN_TEXT);
+        return nav('/collection', { replace: true });
+      }
       reset(c);
     });
   }, [id, nav, reset]);

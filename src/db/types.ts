@@ -64,6 +64,8 @@ export interface Card {
   /** Carte tirée d'une vidéo YouTube : lien, moment (s), titre et phrase entendue. */
   videoRef?: { url: string; t: number; title?: string; quote?: string };
   tags: string[];
+  /** Carte Rhetor par défaut : ni modifiable, ni supprimable. */
+  builtin?: boolean;
   favorite: boolean;
   source: CardSource;
   pendingCompletion?: boolean;

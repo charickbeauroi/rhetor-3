@@ -26,6 +26,7 @@ import { plural } from '@/lib/text';
 import { haptic } from '@/lib/haptics';
 import { createFolder, deleteFolder, FOLDER_COLORS, moveCards, updateFolder } from './folders';
 import { applySort, proposeSort, type SortGroup } from './sortAI';
+import { requirePremium } from '@/features/premium/premium';
 
 export const ALL = 'tous';
 export const UNSORTED = 'non-ranges';
@@ -197,6 +198,7 @@ export function FolderEditor({
 
   const save = async () => {
     if (!name.trim()) return toast('Donne un nom au dossier.');
+    if (!folder && !requirePremium('Créer des dossiers')) return;
     if (folder) await updateFolder(folder.id, { name: name.trim(), color });
     else onCreated?.(await createFolder(name, color));
     haptic(8);

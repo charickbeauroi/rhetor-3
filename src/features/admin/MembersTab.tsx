@@ -9,6 +9,11 @@ import { normalizeTerm } from '@/lib/normalize';
 import { useAccess } from '@/sync/access';
 import { ADMIN_EMAILS } from '@/sync/app';
 import { APP_IDS, lastSeen, setAccess, type Member } from '@/sync/admin';
+
+const frDate = (t?: number) =>
+  t
+    ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
 import { errorText, useMembers } from './members';
 import { ago, APP_INFO } from './userStats';
 import { UserSheet } from './UserSheet';
@@ -62,7 +67,8 @@ export function MembersTab() {
       !next &&
       !(await confirmDialog({
         title: `Couper l’accès de ${m.name || m.email} ?`,
-        message: 'Cette personne ne pourra plus ouvrir Rhetor I, II et III. Ses cartes restent.',
+        message:
+          'Cette personne repasse en version gratuite dans Rhetor I, II et III. Ses cartes restent.',
         confirmLabel: 'Couper l’accès',
         danger: true,
       }))
@@ -70,11 +76,14 @@ export function MembersTab() {
       return;
     setBusy(m.uid);
     try {
-      await setAccess(m, next);
-      patch(m.uid, { active: next, activatedAt: Date.now() });
-      toast(next ? `Accès activé pour ${m.name || m.email}.` : 'Accès coupé.', {
-        tone: 'succes',
-      });
+      const until = await setAccess(m, next);
+      patch(m.uid, { active: next, activatedAt: Date.now(), until });
+      toast(
+        next ? `Accès activé pour ${m.name || m.email} jusqu’au ${frDate(until)}.` : 'Accès coupé.',
+        {
+          tone: 'succes',
+        },
+      );
     } catch (e) {
       toast(errorText(e));
     } finally {
@@ -121,7 +130,7 @@ export function MembersTab() {
             options={[
               { value: 'tous', label: 'Tous' },
               { value: 'actifs', label: 'Accès' },
-              { value: 'attente', label: 'En attente' },
+              { value: 'attente', label: 'Gratuits' },
             ]}
           />
         </div>
@@ -168,6 +177,13 @@ export function MembersTab() {
                   <span className="block truncate text-[13px] text-muted">{m.email}</span>
                   <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-muted">
                     <span>Vu {ago(lastSeen(m))}</span>
+                    {!team && m.until && (
+                      <span className={m.active ? 'text-success' : 'text-danger'}>
+                        {m.active
+                          ? `Payé jusqu’au ${frDate(m.until)}`
+                          : `Expiré le ${frDate(m.until)}`}
+                      </span>
+                    )}
                     {APP_IDS.filter((a) => m.seen[a]).map((a) => (
                       <span key={a} className="text-ink/70">
                         {APP_INFO[a].name.replace('Rhetor ', 'R')}
@@ -191,7 +207,7 @@ export function MembersTab() {
                 </button>
               ) : (
                 <span className={`chip shrink-0 text-[13px] ${m.active ? 'chip-on' : ''}`}>
-                  {m.active ? 'Activé' : 'En attente'}
+                  {m.active ? 'Activé' : 'Gratuit'}
                 </span>
               )}
             </li>

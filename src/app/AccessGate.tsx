@@ -8,12 +8,15 @@ import { googleSignInEnabled } from '@/sync/googleSignIn';
 import { useAuth } from '@/sync/authStore';
 import { useAccess } from '@/sync/access';
 
-/** Vrai quand l'app peut s'ouvrir : compte connecté et accès activé. */
+/**
+ * Vrai quand l'app peut s'ouvrir : compte connecté et accès connu.
+ * Un compte non activé entre en version gratuite (cartes par défaut, options verrouillées).
+ */
 export function useAccessAllowed(): boolean {
   const account = useAuth((s) => s.account);
   const status = useAccess((s) => s.status);
   if (!cloudEnabled) return true;
-  return !!account && status === 'active';
+  return !!account && status !== 'unknown';
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

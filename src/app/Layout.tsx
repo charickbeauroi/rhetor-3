@@ -21,6 +21,7 @@ import { AIStatus } from './AIStatus';
 import { HeaderAccount, SidebarAccount } from './AccountMenu';
 import { PracticeNudge } from './PracticeNudge';
 import { useIsTeam } from '@/sync/access';
+import { PaywallSheet } from '@/features/premium/Paywall';
 
 const NAV = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
@@ -269,6 +270,7 @@ export function Layout() {
         </motion.div>
       </main>
       <TabBar />
+      <PaywallSheet />
       <PracticeNudge />
     </div>
   );

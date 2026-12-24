@@ -11,6 +11,7 @@ import { router } from '@/app/router';
 import { ShareSheet } from '@/features/share/ShareButtons';
 import { renderCardImage } from '@/features/share/images';
 import { useCardMenu, type CardMenuTarget } from './store';
+import { isBuiltin } from '@/features/premium/premium';
 
 /** Bulle d'actions d'une carte, ouverte par un appui long ou un clic droit. */
 export function CardMenu() {
@@ -141,24 +142,28 @@ export function CardMenu() {
                   >
                     <PenTool size={18} className="text-muted" /> Utilise-le
                   </button>
-                  <button
-                    role="menuitem"
-                    className={item}
-                    onClick={() => {
-                      close();
-                      void router.navigate(`/ajouter/${target.savedId}`);
-                    }}
-                  >
-                    <Pencil size={18} className="text-muted" /> Modifier
-                  </button>
-                  <div className="mx-2 my-1 h-px bg-line" aria-hidden />
-                  <button
-                    role="menuitem"
-                    className={`${item} text-danger hover:bg-danger/10`}
-                    onClick={() => void remove()}
-                  >
-                    <Trash2 size={18} /> Supprimer
-                  </button>
+                  {!isBuiltin(target.card) && (
+                    <>
+                      <button
+                        role="menuitem"
+                        className={item}
+                        onClick={() => {
+                          close();
+                          void router.navigate(`/ajouter/${target.savedId}`);
+                        }}
+                      >
+                        <Pencil size={18} className="text-muted" /> Modifier
+                      </button>
+                      <div className="mx-2 my-1 h-px bg-line" aria-hidden />
+                      <button
+                        role="menuitem"
+                        className={`${item} text-danger hover:bg-danger/10`}
+                        onClick={() => void remove()}
+                      >
+                        <Trash2 size={18} /> Supprimer
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </motion.div>

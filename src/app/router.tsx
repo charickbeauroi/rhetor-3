@@ -15,6 +15,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage';
 import { VideoPage } from '@/features/video/VideoPage';
 import { OralPage } from '@/features/oral/OralPage';
 import { AdminPage } from '@/features/admin/AdminPage';
+import { PremiumRoute } from '@/features/premium/Paywall';
 
 export const router = createBrowserRouter([
   {
@@ -22,10 +23,38 @@ export const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'generer', element: <GeneratePage /> },
-      { path: 'ajouter', element: <AddPage /> },
-      { path: 'ajouter/:id', element: <AddPage /> },
-      { path: 'importer', element: <ImportPage /> },
+      {
+        path: 'generer',
+        element: (
+          <PremiumRoute what="Générer des cartes avec l’IA">
+            <GeneratePage />
+          </PremiumRoute>
+        ),
+      },
+      {
+        path: 'ajouter',
+        element: (
+          <PremiumRoute what="Ajouter tes propres cartes">
+            <AddPage />
+          </PremiumRoute>
+        ),
+      },
+      {
+        path: 'ajouter/:id',
+        element: (
+          <PremiumRoute what="Modifier tes cartes">
+            <AddPage />
+          </PremiumRoute>
+        ),
+      },
+      {
+        path: 'importer',
+        element: (
+          <PremiumRoute what="Importer des cartes">
+            <ImportPage />
+          </PremiumRoute>
+        ),
+      },
       { path: 'collection', element: <CollectionPage /> },
       { path: 'reviser', element: <ReviewPage /> },
       { path: 'jouer', element: <GamePage /> },
@@ -33,11 +62,39 @@ export const router = createBrowserRouter([
       { path: 'concours', element: <ContestPage /> },
       { path: 'guide', element: <GuidePage /> },
       { path: 'statistiques', element: <StatsPage /> },
-      { path: 'utilise-le', element: <UseItPage /> },
-      { path: 'utilise-le/:id', element: <UseItPage /> },
+      {
+        path: 'utilise-le',
+        element: (
+          <PremiumRoute what="Utilise-le">
+            <UseItPage />
+          </PremiumRoute>
+        ),
+      },
+      {
+        path: 'utilise-le/:id',
+        element: (
+          <PremiumRoute what="Utilise-le">
+            <UseItPage />
+          </PremiumRoute>
+        ),
+      },
       { path: 'admin', element: <AdminPage /> },
-      { path: 'video', element: <VideoPage /> },
-      { path: 'oral', element: <OralPage /> },
+      {
+        path: 'video',
+        element: (
+          <PremiumRoute what="Créer des cartes depuis une vidéo">
+            <VideoPage />
+          </PremiumRoute>
+        ),
+      },
+      {
+        path: 'oral',
+        element: (
+          <PremiumRoute what="Les exercices oraux">
+            <OralPage />
+          </PremiumRoute>
+        ),
+      },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

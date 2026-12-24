@@ -4,7 +4,10 @@ import type { Card } from '@/db/types';
 /** Ce que la bulle d'une carte doit savoir. */
 export interface CardMenuTarget {
   /** Contenu de la carte (pour l'image à partager). */
-  card: Pick<Card, 'term' | 'kind' | 'pos' | 'definition' | 'examples'> & { favorite?: boolean };
+  card: Pick<Card, 'term' | 'kind' | 'pos' | 'definition' | 'examples'> & {
+    favorite?: boolean;
+    builtin?: boolean;
+  };
   /** Identifiant si la carte est déjà dans la collection. */
   savedId?: string;
   /** Pour une carte pas encore enregistrée (Générer, cartes du jour) : l'enregistre. */

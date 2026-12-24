@@ -5,25 +5,21 @@ import { useOnline, useSettings } from './hooks';
 import { usePending } from './pendingStore';
 import { toast } from './toastStore';
 import { processPending } from '@/features/oral/oral';
-import { ensureDefaultCards } from '@/features/starter/starterPack';
+import { ensureBuiltinCards } from '@/features/premium/defaults';
 
 export function useBackgroundTasks() {
   const online = useOnline();
   const ready = useSettings().onboardingDone;
 
-  // Capsules « Prendre la parole » présentes par défaut (après la synchro du début).
+  // Cartes Rhetor par défaut (après la synchro du début) : ajoutées si elles manquent.
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {
-      void ensureDefaultCards().then((n) => {
-        if (n > 0)
-          toast(`${n} capsules mémo ajoutées dans le dossier « Prendre la parole »`, {
-            tone: 'succes',
-          });
-      });
-    }, 15000);
+      void ensureBuiltinCards().catch(() => 0);
+    }, 12000);
     return () => clearTimeout(t);
   }, [ready]);
+
   const wasOffline = useRef(!navigator.onLine);
 
   useEffect(() => {

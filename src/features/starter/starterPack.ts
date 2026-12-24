@@ -7,6 +7,7 @@ import { newCard } from '@/db/defaults';
 import type { CardKind, Level, SpeechFunction } from '@/db/types';
 import { normalizeTerm } from '@/lib/normalize';
 import { createFolder } from '@/features/collection/folders';
+import { defaultCardId } from '@/features/premium/premium';
 
 interface Entry {
   term: string;
@@ -948,12 +949,15 @@ STARTER.push({
 export const STARTER_COUNT = STARTER.reduce((n, p) => n + p.cards.length, 0);
 
 /** Ajoute le pack (doublons ignorés, dossiers réutilisés s'ils existent). Renvoie le nombre ajouté. */
-export async function installStarterPack(only?: string[]): Promise<number> {
+/** Carte par défaut : verrouillée, avec un identifiant fixe (le même sur tous les appareils). */
+const builtinCard = (p: Parameters<typeof newCard>[0]) =>
+  newCard({ ...p, id: defaultCardId(p.term), builtin: true });
+
+export async function installStarterPack(): Promise<number> {
   const known = new Set((await db.cards.toArray()).map((c) => normalizeTerm(c.term)));
   const folders = new Map((await db.folders.toArray()).map((f) => [normalizeTerm(f.name), f]));
   let added = 0;
   for (const p of STARTER) {
-    if (only && !only.includes(p.folder)) continue;
     const fresh = p.cards.filter((e) => !known.has(normalizeTerm(e.term)));
     if (!fresh.length) continue;
     const key = normalizeTerm(p.folder);
@@ -961,7 +965,7 @@ export async function installStarterPack(only?: string[]): Promise<number> {
     folders.set(key, folder);
     await db.cards.bulkPut(
       fresh.map(({ traps, ...e }) =>
-        newCard({
+        builtinCard({
           ...e,
           termDistractors: traps,
           folderId: folder.id,
@@ -975,18 +979,5 @@ export async function installStarterPack(only?: string[]): Promise<number> {
   return added;
 }
 
-/** Dossier présent par défaut chez tout le monde, même sans le pack de départ. */
-export const DEFAULT_FOLDERS = ['Prendre la parole'];
-const DEFAULT_KEY = 'rhetor3-capsules-defaut-v1';
-
-/** Une seule fois par appareil : ajoute les capsules « Prendre la parole » si elles manquent. */
-export async function ensureDefaultCards(): Promise<number> {
-  try {
-    if (localStorage.getItem(DEFAULT_KEY)) return 0;
-    const n = await installStarterPack(DEFAULT_FOLDERS);
-    localStorage.setItem(DEFAULT_KEY, String(Date.now()));
-    return n;
-  } catch {
-    return 0;
-  }
-}
+/** Termes du pack (cartes par défaut). */
+export const STARTER_TERMS = STARTER.flatMap((p) => p.cards.map((e) => e.term));

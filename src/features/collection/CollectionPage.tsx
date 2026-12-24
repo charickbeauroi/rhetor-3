@@ -20,6 +20,7 @@ import {
   Tag,
   Trash2,
   X,
+  Lock,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -64,6 +65,7 @@ import {
   SortSheet,
   UNSORTED,
 } from './FolderUI';
+import { BUILTIN_TEXT, isBuiltin } from '@/features/premium/premium';
 
 type Sort = 'recent' | 'alpha' | 'due' | 'faibles';
 
@@ -155,34 +157,42 @@ export function CardDetail({
           >
             <Star size={17} fill={card.favorite ? 'currentColor' : 'none'} /> Favori
           </button>
-          <button
-            className="btn-soft px-2"
-            onClick={() => {
-              onClose();
-              nav(`/ajouter/${card.id}`);
-            }}
-          >
-            <Pencil size={17} /> Modifier
-          </button>
-          <button
-            className="btn px-2 bg-danger/10 text-danger"
-            onClick={async () => {
-              if (
-                await confirmDialog({
-                  title: 'Supprimer cette carte ?',
-                  message: `« ${card.term} » sera définitivement supprimée.`,
-                  confirmLabel: 'Supprimer',
-                  danger: true,
-                })
-              ) {
-                const undo = await deleteCardsUndoable([card.id]);
-                onClose();
-                undoToast('Carte supprimée', undo);
-              }
-            }}
-          >
-            <Trash2 size={17} /> Supprimer
-          </button>
+          {isBuiltin(card) ? (
+            <p className="col-span-2 flex items-center gap-2 rounded-2xl bg-ink/[0.04] px-3 text-[12.5px] leading-snug text-muted">
+              <Lock size={15} className="shrink-0" /> {BUILTIN_TEXT}
+            </p>
+          ) : (
+            <>
+              <button
+                className="btn-soft px-2"
+                onClick={() => {
+                  onClose();
+                  nav(`/ajouter/${card.id}`);
+                }}
+              >
+                <Pencil size={17} /> Modifier
+              </button>
+              <button
+                className="btn px-2 bg-danger/10 text-danger"
+                onClick={async () => {
+                  if (
+                    await confirmDialog({
+                      title: 'Supprimer cette carte ?',
+                      message: `« ${card.term} » sera définitivement supprimée.`,
+                      confirmLabel: 'Supprimer',
+                      danger: true,
+                    })
+                  ) {
+                    const undo = await deleteCardsUndoable([card.id]);
+                    onClose();
+                    undoToast('Carte supprimée', undo);
+                  }
+                }}
+              >
+                <Trash2 size={17} /> Supprimer
+              </button>
+            </>
+          )}
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <button
@@ -521,8 +531,14 @@ export function CollectionPage() {
       }))
     )
       return;
+    const locked = (await db.cards.bulkGet([...selected])).filter((c) => c?.builtin).length;
+    const n = selected.size - locked;
     const undo = await deleteCardsUndoable([...selected]);
-    undoToast(`${plural(selected.size, 'carte supprimée', 'cartes supprimées')}`, undo);
+    if (n) undoToast(`${plural(n, 'carte supprimée', 'cartes supprimées')}`, undo);
+    if (locked)
+      toast(
+        `${plural(locked, 'carte Rhetor conservée', 'cartes Rhetor conservées')} : elles ne peuvent pas être supprimées.`,
+      );
     setSelected(new Set());
     setSelecting(false);
   };

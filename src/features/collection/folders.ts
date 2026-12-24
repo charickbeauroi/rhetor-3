@@ -46,8 +46,17 @@ export async function deleteFolder(id: string, withCards = false): Promise<() =>
   const folder = await db.folders.get(id);
   const cards = await db.cards.where('folderId').equals(id).toArray();
   await db.transaction('rw', db.folders, db.cards, async () => {
-    if (withCards) await db.cards.bulkDelete(cards.map((c) => c.id));
-    else
+    if (withCards) {
+      await db.cards.bulkDelete(cards.filter((c) => !c.builtin).map((c) => c.id));
+      // Les cartes Rhetor par défaut restent, dans « Non rangées ».
+      await db.cards
+        .where('folderId')
+        .equals(id)
+        .modify((c) => {
+          delete c.folderId;
+          c.updatedAt = Date.now();
+        });
+    } else
       await db.cards
         .where('folderId')
         .equals(id)

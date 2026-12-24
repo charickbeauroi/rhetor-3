@@ -36,7 +36,7 @@ export async function deleteImport(id: string, withCards = false): Promise<() =>
   const batch = await db.imports.get(id);
   const cards = await db.cards.where('importId').equals(id).toArray();
   await db.transaction('rw', db.imports, db.cards, async () => {
-    if (withCards) await db.cards.bulkDelete(cards.map((c) => c.id));
+    if (withCards) await db.cards.bulkDelete(cards.filter((c) => !c.builtin).map((c) => c.id));
     else
       await db.cards
         .where('importId')

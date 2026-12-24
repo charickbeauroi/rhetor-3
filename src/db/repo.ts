@@ -57,13 +57,15 @@ export async function saveCard(card: Card, isNew = false): Promise<void> {
 }
 
 export async function deleteCards(ids: string[]): Promise<void> {
-  await db.cards.bulkDelete(ids);
+  const keep = new Set((await db.cards.bulkGet(ids)).filter((c) => c?.builtin).map((c) => c!.id));
+  await db.cards.bulkDelete(ids.filter((id) => !keep.has(id)));
 }
 
 /** Supprime des cartes et renvoie de quoi les restaurer (« Annuler »). */
 export async function deleteCardsUndoable(ids: string[]): Promise<() => Promise<void>> {
-  const saved = (await db.cards.bulkGet(ids)).filter((c): c is Card => !!c);
-  await db.cards.bulkDelete(ids);
+  // Les cartes Rhetor par défaut ne sont jamais supprimées.
+  const saved = (await db.cards.bulkGet(ids)).filter((c): c is Card => !!c && !c.builtin);
+  await db.cards.bulkDelete(saved.map((c) => c.id));
   return async () => {
     const now = Date.now();
     await db.cards.bulkPut(saved.map((c) => ({ ...c, updatedAt: now })));

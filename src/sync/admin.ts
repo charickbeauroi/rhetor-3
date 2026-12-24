@@ -58,7 +58,12 @@ export interface Member {
   usage: Partial<Record<AppId, UsageSummary>>;
   active: boolean;
   activatedAt?: number;
+  /** Fin de l'accès payé (1 an après l'activation). */
+  until?: number;
 }
+
+/** Durée d'un accès payé. */
+export const ACCESS_DAYS = 365;
 
 function usageOf(f: F): UsageSummary | undefined {
   if (!f) return undefined;
@@ -96,8 +101,9 @@ export async function listMembers(): Promise<Member[]> {
       photo: str(f, 'photo') ?? '',
       seen,
       usage: use,
-      active: bool(a?.active),
+      active: bool(a?.active) && (time(a, 'until') ?? Infinity) > Date.now(),
       activatedAt: time(a, 'updatedAt'),
+      until: time(a, 'until'),
     };
   });
   return out.sort((x, y) => lastSeen(y) - lastSeen(x));
@@ -105,7 +111,20 @@ export async function listMembers(): Promise<Member[]> {
 
 export const lastSeen = (m: Pick<Member, 'seen'>) => Math.max(0, ...Object.values(m.seen));
 
-export async function setAccess(m: Pick<Member, 'uid' | 'email' | 'name'>, active: boolean) {
+/**
+ * Active (pour un an, prolongé si l'accès court encore) ou coupe l'accès.
+ * Renvoie la date de fin de l'accès.
+ */
+export async function setAccess(
+  m: Pick<Member, 'uid' | 'email' | 'name' | 'until'>,
+  active: boolean,
+): Promise<number | undefined> {
+  const now = Date.now();
+  const until = active
+    ? Math.max(now, m.until ?? 0) + ACCESS_DAYS * 86_400_000
+    : m.until && m.until > now
+      ? now
+      : m.until;
   await authed(
     `/access/${m.uid}`,
     {
@@ -114,10 +133,12 @@ export async function setAccess(m: Pick<Member, 'uid' | 'email' | 'name'>, activ
         email: { stringValue: m.email },
         name: { stringValue: m.name },
         updatedAt: { timestampValue: new Date().toISOString() },
+        ...(until ? { until: { timestampValue: new Date(until).toISOString() } } : {}),
       },
     },
     'PATCH',
   );
+  return until;
 }
 
 /* ───────────── Équipe ───────────── */

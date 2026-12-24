@@ -25,23 +25,28 @@ interface AccessState {
   checking: boolean;
   /** Droits d'équipe (tous faux pour un utilisateur ordinaire). */
   perms: Perms;
+  /** Fin de l'accès payé, si connue. */
+  until?: number;
   check(): Promise<void>;
 }
 
 const CACHE_KEY = `${STORAGE_PREFIX}-access`;
 const TOUCH_KEY = `${STORAGE_PREFIX}-profile-touched`;
 
-function cached(uid: string): { status: Status; perms: Perms } {
+function cached(uid: string): { status: Status; perms: Perms; until?: number } {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as {
       uid?: string;
       active?: boolean;
       perms?: Perms;
+      until?: number;
     } | null;
     if (c?.uid === uid)
       return {
-        status: c.active ? 'active' : 'inactive',
+        // Hors ligne, un accès arrivé à échéance repasse en version gratuite.
+        status: c.active && (c.until ?? Infinity) > Date.now() ? 'active' : 'inactive',
         perms: { ...NO_PERMS, ...(c.perms ?? {}) },
+        until: c.until,
       };
   } catch {
     /* rien en cache */
@@ -49,9 +54,9 @@ function cached(uid: string): { status: Status; perms: Perms } {
   return { status: 'unknown', perms: NO_PERMS };
 }
 
-function remember(uid: string, active: boolean, perms: Perms) {
+function remember(uid: string, active: boolean, perms: Perms, until?: number) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, active, perms, at: Date.now() }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, active, perms, until, at: Date.now() }));
   } catch {
     /* stockage indisponible */
   }
@@ -109,8 +114,8 @@ export const useAccess = create<AccessState>((set, get) => ({
     const res = await fetchAccess();
     set({ checking: false });
     if (res === null) return; // vérification impossible : on garde l'état connu
-    remember(u.uid, res.active, res.perms);
-    set({ status: res.active ? 'active' : 'inactive', perms: res.perms });
+    remember(u.uid, res.active, res.perms, res.until);
+    set({ status: res.active ? 'active' : 'inactive', perms: res.perms, until: res.until });
   },
 }));
 

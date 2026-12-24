@@ -37,6 +37,7 @@ import {
   rotateDaily,
   toggleDailySave,
 } from './daily';
+import { requirePremium } from '@/features/premium/premium';
 
 /** Encadré d'échec : la roue s'est arrêtée, on peut relancer ou actualiser la page. */
 function DailyError({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -80,6 +81,7 @@ export function SaveToggle({
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
+        if (!saved && !requirePremium('Enregistrer des cartes')) return;
         onToggle();
       }}
       onKeyDown={(e) => e.stopPropagation()}

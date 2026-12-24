@@ -25,6 +25,7 @@ import { useProgress } from '@/features/progress/useProgress';
 import { unseenLosses } from '@/features/progress/ProgressWatcher';
 import { BadgeArt } from '@/features/progress/BadgeArt';
 import { badgeById } from '@/features/progress/badges';
+import { FreeBanner } from '@/features/premium/Paywall';
 
 function greeting() {
   const h = new Date().getHours();
@@ -142,6 +143,7 @@ export function HomePage() {
         <p className="mt-1 text-[15px] text-muted">Tes nouvelles cartes</p>
       </motion.header>
 
+      <FreeBanner />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
         {/* Colonne gauche (ordinateur) / haut (téléphone) : les cartes du jour. */}
         <motion.section {...fade(1)} aria-label="Cartes à découvrir" className="pb-2 lg:pt-2">

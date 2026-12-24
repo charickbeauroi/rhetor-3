@@ -103,7 +103,14 @@ export function UserSheet({ member, onClose }: { member: Member; onClose: () => 
             <div className="truncate text-[17px] font-semibold">{member.name || member.email}</div>
             <div className="truncate text-[13.5px] text-muted">{member.email}</div>
             <div className="text-[12.5px] text-muted">
-              {member.active ? 'Accès activé' : 'En attente'} · vu {ago(lastSeen(member))}
+              {member.active
+                ? member.until
+                  ? `Payé jusqu’au ${new Date(member.until).toLocaleDateString('fr-FR')}`
+                  : 'Accès activé'
+                : member.until
+                  ? `Accès expiré le ${new Date(member.until).toLocaleDateString('fr-FR')}`
+                  : 'Gratuit'}{' '}
+              · vu {ago(lastSeen(member))}
             </div>
           </div>
         </div>

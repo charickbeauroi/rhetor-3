@@ -392,7 +392,11 @@ async function getDoc(path: string): Promise<FsDoc | null> {
  * Accès du compte (un seul pour les trois apps) et droits d'équipe.
  * Un membre de l'équipe a toujours accès aux apps. null : impossible de vérifier (hors ligne).
  */
-export async function fetchAccess(): Promise<{ active: boolean; perms: Perms } | null> {
+export async function fetchAccess(): Promise<{
+  active: boolean;
+  perms: Perms;
+  until?: number;
+} | null> {
   const u = currentUser();
   if (!u) return { active: false, perms: NO_PERMS };
   if (isAdmin(u)) return { active: true, perms: ALL_PERMS };
@@ -402,7 +406,13 @@ export async function fetchAccess(): Promise<{ active: boolean; perms: Perms } |
       u.email ? getDoc(`/team/${encodeURIComponent(u.email.toLowerCase())}`) : null,
     ]);
     if (team) return { active: true, perms: permsOf(team) };
-    return { active: bool(acc?.fields?.active), perms: NO_PERMS };
+    const raw = (acc?.fields?.until as { timestampValue?: string } | undefined)?.timestampValue;
+    const until = raw ? Date.parse(raw) : undefined;
+    return {
+      active: bool(acc?.fields?.active) && (until ?? Infinity) > Date.now(),
+      perms: NO_PERMS,
+      until,
+    };
   } catch {
     return null;
   }
