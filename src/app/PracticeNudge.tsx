@@ -134,7 +134,7 @@ export function PracticeNudge() {
         to: '/jouer',
       },
     ];
-    if (APP_ID === 'r3')
+    if ((APP_ID as string) === 'r3')
       list.push({ key: 'oral', icon: Mic, label: 'Un exercice oral', done: t.oral, to: '/oral' });
     return list;
   }, [t]);
