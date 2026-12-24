@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ContestCard } from '@/features/contest/ContestCard';
 import { db } from '@/db/db';
 import { bumpDaily, updateSettings } from '@/db/repo';
 import type { Card, ExamMode, GameContent, GameMode } from '@/db/types';
@@ -772,6 +773,7 @@ export function GamePage() {
         </p>
       </header>
       <div className="max-w-2xl space-y-8">
+        <ContestCard />
         <section
           className="relative overflow-hidden rounded-[28px] p-6 text-white shadow-float"
           style={{

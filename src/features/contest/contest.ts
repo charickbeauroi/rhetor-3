@@ -1,0 +1,245 @@
+import { idToken } from '@/sync/cloud';
+import { APP_ID, STORAGE_PREFIX } from '@/sync/app';
+
+/**
+ * Concours mondial : un examen par jour et par app, le même pour tout le monde,
+ * corrigé par le serveur Rhetor (les réponses n'arrivent qu'après chaque question).
+ */
+const BASE = (
+  (import.meta.env.VITE_CONTEST_API as string | undefined) ?? 'https://rhetor-admin.pages.dev'
+).replace(/\/$/, '');
+
+export type AppId = 'r1' | 'r2' | 'r3';
+export type Scope = AppId | 'all';
+export type Period = 'day' | 'week' | 'month' | 'all';
+
+export const THIS_APP = APP_ID as AppId;
+export const SCOPE_LABEL: Record<Scope, string> = {
+  r1: 'Rhetor I',
+  r2: 'Rhetor II',
+  r3: 'Rhetor III',
+  all: 'Rhetor',
+};
+export const PERIOD_LABEL: Record<Period, string> = {
+  day: 'Aujourd’hui',
+  week: 'Semaine',
+  month: 'Mois',
+  all: 'Depuis toujours',
+};
+
+export interface Rules {
+  count: number;
+  timeMs: number;
+  basePoints: number;
+  speedPoints: number;
+}
+
+export interface Me {
+  day: string;
+  nextDayInMs: number;
+  player: { name: string } | null;
+  suggestedName: string;
+  today: Partial<
+    Record<AppId, { done: boolean; started?: boolean; score?: number; correct?: number }>
+  >;
+  rules: Rules;
+}
+
+export interface Question {
+  index: number;
+  q: string;
+  choices: string[];
+}
+
+export interface ReviewItem {
+  q: string;
+  choices: string[];
+  answer: number;
+  why: string;
+  chosen: number | null;
+}
+
+export interface Summary {
+  done: boolean;
+  correct: number;
+  total: number;
+  score: number;
+  duration: number;
+  review?: ReviewItem[];
+}
+
+export interface Reveal {
+  correct: boolean;
+  answer: number;
+  why: string;
+  points: number;
+}
+
+export interface Step {
+  question?: Question;
+  next?: Question;
+  count?: number;
+  startsInMs?: number;
+  leftMs?: number;
+  score?: number;
+  reveal?: Reveal;
+  finished?: Summary;
+  rank?: number | null;
+  participants?: number;
+  late?: boolean;
+  resync?: boolean;
+}
+
+export interface BoardRow {
+  rank: number;
+  name: string;
+  total: number;
+  correct: number;
+  n: number;
+  me?: boolean;
+}
+
+export interface Board {
+  scope: Scope;
+  period: Period;
+  from: string;
+  to: string;
+  live: boolean;
+  participants: number;
+  top: BoardRow[];
+  me: BoardRow | null;
+}
+
+export interface ScopeStats {
+  firsts: number;
+  top3: number;
+  top10: number;
+  best: number | null;
+}
+
+export interface Title {
+  id: string;
+  label: string;
+  tone: 'gold' | 'silver' | 'bronze' | 'accent';
+}
+
+export interface Profile {
+  player: { name: string } | null;
+  scopes: Record<Scope, ScopeStats>;
+  totals: {
+    played: number;
+    days: number;
+    points: number;
+    avgCorrect: number;
+    streak: number;
+  };
+  titles: Title[];
+  history: { day: string; app: AppId; score: number; correct: number; rank: number | null }[];
+}
+
+export class ContestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly data: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  let token: string;
+  try {
+    token = await idToken();
+  } catch {
+    throw new ContestError('Connecte-toi à ton compte Rhetor pour participer.', 401);
+  }
+  let r: Response;
+  try {
+    r = await fetch(`${BASE}/api/contest/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: 'no-store',
+    });
+  } catch {
+    throw new ContestError('Pas de connexion : le concours se joue en ligne.', 0);
+  }
+  const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!r.ok)
+    throw new ContestError(
+      typeof data.error === 'string' ? data.error : 'Le concours est indisponible pour le moment.',
+      r.status,
+      data,
+    );
+  return data as T;
+}
+
+export const contestApi = {
+  me: () => call<Me>('me'),
+  setName: (name: string) => call<{ name: string }>('name', { name }),
+  exam: (app: AppId = THIS_APP) =>
+    call<{ day: string; status: 'ready' | 'preparing'; attempt: Summary | null }>(
+      `exam?app=${app}`,
+    ),
+  start: (app: AppId = THIS_APP) => call<Step>('start', { app }),
+  answer: (index: number, choice: number | null, app: AppId = THIS_APP) =>
+    call<Step>('answer', { app, index, choice }),
+  board: (scope: Scope, period: Period) => call<Board>(`board?scope=${scope}&period=${period}`),
+  profile: () => call<Profile>('profile'),
+};
+
+// ─── État du jour gardé sur l'appareil (rappels, cartes d'accès, hors ligne) ──
+
+const LOCAL_KEY = `${STORAGE_PREFIX}-concours`;
+
+export interface LocalContest {
+  day: string;
+  done: boolean;
+  score?: number;
+  rank?: number | null;
+  name?: string;
+}
+
+/** Date du jour au Bénin (même découpage que le serveur). */
+export function contestDay(t = Date.now()): string {
+  const d = new Date(t + 3_600_000);
+  return d.toISOString().slice(0, 10);
+}
+
+export function readLocal(): LocalContest | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? 'null') as LocalContest | null;
+    if (!v) return null;
+    // Un nouveau jour : le concours est à refaire, on garde seulement le nom.
+    return v.day === contestDay() ? v : { day: contestDay(), done: false, name: v.name };
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocal(patch: Partial<LocalContest>) {
+  try {
+    const cur = readLocal() ?? { day: contestDay(), done: false };
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...cur, ...patch, day: contestDay() }));
+    window.dispatchEvent(new Event('rhetor-concours'));
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
+/** Le concours du jour de cette app est-il fait ? (pour les rappels) */
+export const contestDoneToday = () => readLocal()?.done === true;
+
+/** Temps restant avant minuit au Bénin, en clair. */
+export function untilNextDay(t = Date.now()): string {
+  const next = Date.parse(`${contestDay(t)}T00:00:00Z`) - 3_600_000 + 86_400_000;
+  const min = Math.max(1, Math.round((next - t) / 60_000));
+  const h = Math.floor(min / 60);
+  return h ? `${h} h ${String(min % 60).padStart(2, '0')}` : `${min} min`;
+}
+
+export const pts = (n: number) => n.toLocaleString('fr-FR');

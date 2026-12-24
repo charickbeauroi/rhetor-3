@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Dumbbell, Flame, GraduationCap, Mic, RotateCcw, X } from 'lucide-react';
+import { Check, Dumbbell, Flame, Globe2, GraduationCap, Mic, RotateCcw, X } from 'lucide-react';
 import { db } from '@/db/db';
 import { useSettings } from '@/app/hooks';
 import { todayKey } from '@/lib/dates';
 import { APP_ID } from '@/sync/app';
+import { contestDoneToday } from '@/features/contest/contest';
 
 /**
  * Rappel de pratique quotidienne : une fenêtre soignée, de temps en temps (2 fois par jour au
@@ -16,7 +17,16 @@ const KEY = 'rhetor.rappel-pratique';
 const MAX_PER_DAY = 2;
 const GAP = 3 * 60 * 60 * 1000;
 const DELAY = 40_000;
-const QUIET = ['/reviser', '/jouer', '/oral', '/utilise-le', '/admin', '/parametres', '/video'];
+const QUIET = [
+  '/reviser',
+  '/jouer',
+  '/oral',
+  '/utilise-le',
+  '/admin',
+  '/parametres',
+  '/video',
+  '/concours',
+];
 
 const MESSAGES: { title: string; text: string }[] = [
   {
@@ -67,6 +77,7 @@ interface Today {
   goal: number;
   exam: boolean;
   oral: boolean;
+  contest: boolean;
 }
 
 async function today(goal: number, examDay?: string): Promise<Today> {
@@ -80,6 +91,7 @@ async function today(goal: number, examDay?: string): Promise<Today> {
     goal,
     exam: examDay === todayKey() || sessions.some((g) => g.kind === 'examen'),
     oral: sessions.some((g) => (g.kind as string) === 'oral'),
+    contest: contestDoneToday(),
   };
 }
 
@@ -101,7 +113,7 @@ export function PracticeNudge() {
         if (seen.count >= MAX_PER_DAY || Date.now() - seen.last < GAP) return;
         if (document.visibilityState !== 'visible') return;
         const now = await today(s.dailyGoal, s.examDay);
-        const done = now.reviewed >= now.goal && now.exam;
+        const done = now.reviewed >= now.goal && now.exam && now.contest;
         if (done) return;
         const next = (seen.msg + 1) % MESSAGES.length;
         localStorage.setItem(
@@ -134,6 +146,13 @@ export function PracticeNudge() {
         to: '/jouer',
       },
     ];
+    list.push({
+      key: 'concours',
+      icon: Globe2,
+      label: 'Concours mondial du jour',
+      done: t.contest,
+      to: '/concours',
+    });
     if ((APP_ID as string) === 'r3')
       list.push({ key: 'oral', icon: Mic, label: 'Un exercice oral', done: t.oral, to: '/oral' });
     return list;

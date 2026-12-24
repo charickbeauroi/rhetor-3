@@ -2,6 +2,7 @@ import { UseItPage } from '@/features/useit/UseItPage';
 import { StatsPage } from '@/features/stats/StatsPage';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Layout } from './Layout';
+import { ContestPage } from '@/features/contest/ContestPage';
 import { HomePage } from '@/features/home/HomePage';
 import { GeneratePage } from '@/features/generate/GeneratePage';
 import { AddPage } from '@/features/add/AddPage';
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
       { path: 'reviser', element: <ReviewPage /> },
       { path: 'jouer', element: <GamePage /> },
       { path: 'parametres', element: <SettingsPage /> },
+      { path: 'concours', element: <ContestPage /> },
       { path: 'guide', element: <GuidePage /> },
       { path: 'statistiques', element: <StatsPage /> },
       { path: 'utilise-le', element: <UseItPage /> },

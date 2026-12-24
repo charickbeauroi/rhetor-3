@@ -11,6 +11,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ContestCard } from '@/features/contest/ContestCard';
 import { db } from '@/db/db';
 import { HomeDecks } from '@/features/inbox/HomeDecks';
 import { SuiteShoutout } from '@/features/suite/RhetorSuite';
@@ -145,6 +146,9 @@ export function HomePage() {
         {/* Colonne gauche (ordinateur) / haut (téléphone) : les cartes du jour. */}
         <motion.section {...fade(1)} aria-label="Cartes à découvrir" className="pb-2 lg:pt-2">
           <HomeDecks />
+          <div className="mt-6">
+            <ContestCard />
+          </div>
         </motion.section>
 
         {/* Ordinateur : colonne de droite. */}
