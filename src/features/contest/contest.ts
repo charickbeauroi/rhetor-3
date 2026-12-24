@@ -45,6 +45,8 @@ export interface Me {
   suggestedName: string;
   /** Compte activé (payant) : un examen par jour ; sinon un par semaine et par app. */
   premium: boolean;
+  /** Membre de l'équipe qui peut gérer les examens. */
+  editor?: boolean;
   /** Version gratuite : jour où l'examen gratuit de la semaine a été utilisé, par app. */
   freeUsed: Partial<Record<AppId, string | null>> | null;
   nextWeekInMs: number;
@@ -66,6 +68,7 @@ export interface ReviewItem {
   answer: number;
   why: string;
   chosen: number | null;
+  canceled?: boolean;
 }
 
 export interface Summary {
@@ -199,7 +202,42 @@ export const contestApi = {
     call<Step>('answer', { app, index, choice }),
   board: (scope: Scope, period: Period) => call<Board>(`board?scope=${scope}&period=${period}`),
   profile: () => call<Profile>('profile'),
+  report: (index: number, note: string, app: AppId = THIS_APP) =>
+    call<{ ok: true }>('report', { app, index, note }),
+  // Équipe
+  adminExams: (app: AppId, from?: string, to?: string) =>
+    call<AdminExams>(
+      `admin/exams?app=${app}${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}`,
+    ),
+  saveExam: (app: AppId, day: string, questions: ExamQuestion[]) =>
+    call<{ ok: true }>('admin/exam', { app, day, questions }),
+  autoExam: (app: AppId, day: string) => call<{ ok: true }>('admin/auto', { app, day }),
+  cancelQuestion: (app: AppId, day: string, index: number) =>
+    call<{ ok: true; players: number }>('admin/cancel', { app, day, index }),
 };
+
+export interface ExamQuestion {
+  q: string;
+  choices: string[];
+  answer: number;
+  why: string;
+  canceled?: boolean;
+}
+
+export interface AdminExam {
+  day: string;
+  status: 'ready' | 'generating' | 'failed';
+  source: 'ia' | 'equipe';
+  error?: string;
+  questions: ExamQuestion[] | null;
+  players: number;
+}
+
+export interface AdminExams {
+  today: string;
+  exams: AdminExam[];
+  reports: { day: string; idx: number; note: string; created_at: number }[];
+}
 
 // ─── État du jour gardé sur l'appareil (rappels, cartes d'accès, hors ligne) ──
 

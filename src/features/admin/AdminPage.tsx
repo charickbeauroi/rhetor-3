@@ -9,8 +9,9 @@ import { MembersTab } from './MembersTab';
 import { StatsTab } from './StatsTab';
 import { SeriesTab } from './SeriesTab';
 import { TeamTab } from './TeamTab';
+import { ContestTab } from './ContestTab';
 
-type Tab = 'series' | 'users' | 'stats' | 'team';
+type Tab = 'series' | 'concours' | 'users' | 'stats' | 'team';
 
 const TAB_KEY = 'admin-tab';
 
@@ -21,6 +22,7 @@ export function AdminPage() {
   const tabs = (
     [
       { value: 'series', label: 'Séries', ok: perms.series },
+      { value: 'concours', label: 'Concours', ok: perms.series },
       { value: 'users', label: 'Utilisateurs', ok: perms.access || perms.stats },
       { value: 'stats', label: 'Statistiques', ok: perms.stats },
       { value: 'team', label: 'Équipe', ok: perms.team },
@@ -68,6 +70,7 @@ export function AdminPage() {
         />
       )}
       {current === 'series' && <SeriesTab />}
+      {current === 'concours' && <ContestTab />}
       {current === 'users' && <MembersTab />}
       {current === 'stats' && <StatsTab />}
       {current === 'team' && <TeamTab />}

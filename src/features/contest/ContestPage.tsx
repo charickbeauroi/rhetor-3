@@ -6,6 +6,7 @@ import {
   Check,
   ChevronLeft,
   Clock,
+  Flag,
   Flame,
   Globe2,
   Medal,
@@ -20,6 +21,7 @@ import { Confetti } from '@/components/Confetti';
 import { Segmented } from '@/components/Segmented';
 import { WaitBar } from '@/components/WaitBar';
 import { haptic, tone } from '@/lib/haptics';
+import { toast } from '@/app/toastStore';
 import { requirePremium } from '@/features/premium/premium';
 import {
   contestApi,
@@ -363,6 +365,20 @@ function frDay(day: string): string {
 }
 
 function ReviewList({ items }: { items: ReviewItem[] }) {
+  const [reporting, setReporting] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  const [sent, setSent] = useState<Set<number>>(new Set());
+  const send = async (i: number) => {
+    try {
+      await contestApi.report(i, note);
+      setSent((s) => new Set(s).add(i));
+      setReporting(null);
+      setNote('');
+      toast('Merci : l’équipe va vérifier cette question.', { tone: 'succes' });
+    } catch (e) {
+      toast(errText(e));
+    }
+  };
   return (
     <section className="space-y-3" aria-label="Correction">
       {items.map((it, i) => {
@@ -389,6 +405,46 @@ function ReviewList({ items }: { items: ReviewItem[] }) {
                   </p>
                 )}
                 {it.why && <p className="mt-1.5 text-[13.5px] text-muted">{it.why}</p>}
+                {it.canceled && (
+                  <p className="mt-1.5 text-[13px] font-semibold text-muted">
+                    Question annulée par l’équipe : elle ne compte pour personne.
+                  </p>
+                )}
+                {!it.canceled &&
+                  (sent.has(i) ? (
+                    <p className="mt-2 text-[12.5px] text-muted">Signalement envoyé.</p>
+                  ) : reporting === i ? (
+                    <div className="mt-2 space-y-2">
+                      <textarea
+                        className="input min-h-[64px] w-full text-[14px]"
+                        value={note}
+                        maxLength={500}
+                        placeholder="Qu’est-ce qui ne va pas ? (facultatif)"
+                        onChange={(e) => setNote(e.target.value)}
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          className="btn-soft px-3 text-[13px]"
+                          onClick={() => setReporting(null)}
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          className="btn-primary px-3 text-[13px]"
+                          onClick={() => void send(i)}
+                        >
+                          Envoyer
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      className="mt-2 inline-flex items-center gap-1 text-[12.5px] text-muted underline-offset-2 hover:underline"
+                      onClick={() => setReporting(i)}
+                    >
+                      <Flag size={12} /> Signaler cette question
+                    </button>
+                  ))}
               </div>
             </div>
           </div>
