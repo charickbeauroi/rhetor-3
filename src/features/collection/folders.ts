@@ -45,6 +45,8 @@ export async function updateFolder(
 export async function deleteFolder(id: string, withCards = false): Promise<() => Promise<void>> {
   const folder = await db.folders.get(id);
   const cards = await db.cards.where('folderId').equals(id).toArray();
+  // Dossier des cartes Rhetor par défaut : jamais supprimé.
+  if (cards.some((c) => c.builtin)) return async () => {};
   await db.transaction('rw', db.folders, db.cards, async () => {
     if (withCards) {
       await db.cards.bulkDelete(cards.filter((c) => !c.builtin).map((c) => c.id));

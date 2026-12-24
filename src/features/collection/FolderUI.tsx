@@ -12,6 +12,7 @@ import {
   Wand2,
   X,
   FileSpreadsheet,
+  Lock,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Card, Folder, ImportBatch } from '@/db/types';
@@ -175,6 +176,9 @@ export function FolderStrip({
   );
 }
 
+const LOCKED_FOLDER =
+  'Dossier Rhetor : il ne peut être ni renommé ni supprimé. Tu peux changer sa couleur.';
+
 /** Créer ou modifier un dossier : nom + couleur pastel (+ suppression). */
 export function FolderEditor({
   folder,
@@ -189,23 +193,34 @@ export function FolderEditor({
 }) {
   const [name, setName] = useState('');
   const [color, setColor] = useState(FOLDER_COLORS[0]);
+  /** Dossier des cartes Rhetor par défaut : ni renommé, ni supprimé (couleur libre). */
+  const [locked, setLocked] = useState(false);
   useEffect(() => {
     if (open) {
       setName(folder?.name ?? '');
       setColor(folder?.color ?? FOLDER_COLORS[Math.floor(Math.random() * FOLDER_COLORS.length)]);
     }
+    setLocked(false);
+    if (open && folder)
+      void db.cards
+        .where('folderId')
+        .equals(folder.id)
+        .filter((c) => !!c.builtin)
+        .count()
+        .then((n) => setLocked(n > 0));
   }, [open, folder]);
 
   const save = async () => {
     if (!name.trim()) return toast('Donne un nom au dossier.');
     if (!folder && !requirePremium('Créer des dossiers')) return;
-    if (folder) await updateFolder(folder.id, { name: name.trim(), color });
+    if (folder) await updateFolder(folder.id, locked ? { color } : { name: name.trim(), color });
     else onCreated?.(await createFolder(name, color));
     haptic(8);
     onClose();
   };
   const remove = async () => {
     if (!folder) return;
+    if (locked) return toast(LOCKED_FOLDER);
     const n = await db.cards.where('folderId').equals(folder.id).count();
     const choice = n
       ? await choiceDialog({
@@ -269,8 +284,15 @@ export function FolderEditor({
             maxLength={40}
             onChange={(e) => setName(e.target.value)}
             placeholder="ex. Émotions, Nature, Travail"
-            autoFocus
+            autoFocus={!locked}
+            readOnly={locked}
+            aria-readonly={locked}
           />
+          {locked && (
+            <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-muted">
+              <Lock size={14} className="shrink-0" /> {LOCKED_FOLDER}
+            </p>
+          )}
         </div>
         <div>
           <span className="label">Couleur</span>
@@ -292,7 +314,7 @@ export function FolderEditor({
           </div>
         </div>
         <div className="flex gap-3">
-          {folder && (
+          {folder && !locked && (
             <button
               type="button"
               className="btn bg-danger/10 px-4 text-danger"
