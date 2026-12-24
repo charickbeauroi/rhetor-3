@@ -1,13 +1,29 @@
 import { useEffect, useRef } from 'react';
 import { db } from '@/db/db';
 import { catchUpKits } from '@/ai/background';
-import { useOnline } from './hooks';
+import { useOnline, useSettings } from './hooks';
 import { usePending } from './pendingStore';
 import { toast } from './toastStore';
 import { processPending } from '@/features/oral/oral';
+import { ensureDefaultCards } from '@/features/starter/starterPack';
 
 export function useBackgroundTasks() {
   const online = useOnline();
+  const ready = useSettings().onboardingDone;
+
+  // Capsules « Prendre la parole » présentes par défaut (après la synchro du début).
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => {
+      void ensureDefaultCards().then((n) => {
+        if (n > 0)
+          toast(`${n} capsules mémo ajoutées dans le dossier « Prendre la parole »`, {
+            tone: 'succes',
+          });
+      });
+    }, 15000);
+    return () => clearTimeout(t);
+  }, [ready]);
   const wasOffline = useRef(!navigator.onLine);
 
   useEffect(() => {

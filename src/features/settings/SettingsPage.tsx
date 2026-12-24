@@ -395,7 +395,7 @@ function DataSection() {
           const n = await installStarterPack();
           toast(
             n
-              ? `${plural(n, 'carte ajoutée', 'cartes ajoutées')} (Ouvrir et conclure, Enchaîner et nuancer, Hommages et émotion)`
+              ? `${plural(n, 'carte ajoutée', 'cartes ajoutées')} (Ouvrir et conclure, Enchaîner et nuancer, Hommages et émotion, Prendre la parole)`
               : 'Le pack de départ est déjà dans ta collection.',
             { tone: n ? 'succes' : 'neutre' },
           );
