@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { db } from '@/db/db';
 import { useSession } from './sessionStore';
+import { usePremium } from '@/features/premium/premium';
 
 /** Pastille du fournisseur IA actif (vert), en pause (ambre) ou aucun (rouge). */
 export function AIStatus({
@@ -18,8 +19,19 @@ export function AIStatus({
 }) {
   const providers = useLiveQuery(() => db.providers.toArray(), []);
   const active = useSession((s) => s.activeProvider);
+  const premium = usePremium();
   const now = Date.now();
   if (!providers) return null;
+  if (!providers.length && premium)
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${className} ${onColor ? 'text-white/85' : 'text-muted'}`}
+        title="IA de l’équipe Rhetor"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-success" />
+        {!compact && <span>IA Rhetor</span>}
+      </span>
+    );
   if (!providers.length) return <>{empty}</>;
   const usable = providers
     .filter((p) => p.enabled && !p.invalid && (!p.pausedUntil || p.pausedUntil <= now))

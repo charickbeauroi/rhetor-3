@@ -8,14 +8,12 @@ export function AIErrorPanel({ error }: { error: unknown }) {
   return (
     <div className="rounded-2xl bg-danger/10 px-4 py-3 text-[14px]" role="alert">
       <div className="font-medium text-danger">
-        {none
-          ? 'Ajoute ta propre clé IA pour utiliser cette fonction'
-          : 'Aucune IA disponible pour le moment'}
+        {none ? 'L’IA est réservée aux comptes activés' : 'Aucune IA disponible pour le moment'}
       </div>
       {none ? (
         <p className="mt-1 text-muted">
-          Rhetor III utilise tes propres clés (gratuites chez plusieurs fournisseurs). Ajoute-en une
-          dans{' '}
+          Active ton compte Rhetor pour utiliser l’IA de l’équipe, sans rien configurer. Tu peux
+          aussi ajouter ta propre clé dans{' '}
           <Link className="text-accent underline" to="/parametres#ia">
             Paramètres › Fournisseurs IA
           </Link>

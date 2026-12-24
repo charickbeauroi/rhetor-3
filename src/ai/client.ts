@@ -7,8 +7,10 @@ import { runJSON, type RouterDeps } from './router';
 import { useSession } from '@/app/sessionStore';
 import { decryptString } from '@/lib/crypto';
 import type { ZodType } from 'zod';
+import { isServerProvider, patchServerProvider, serverChatProvider, serverKey } from './serverAI';
 
 async function getKey(p: Provider): Promise<string> {
+  if (isServerProvider(p)) return serverKey();
   if (!p.apiKey.startsWith('enc:')) return p.apiKey;
   const key = useSession.getState().cryptoKey;
   if (!key) throw new Error('verrouillé');
@@ -18,9 +20,14 @@ async function getKey(p: Provider): Promise<string> {
 export async function makeDeps(): Promise<RouterDeps> {
   const s = await getSettings();
   return {
-    loadProviders: () => db.providers.toArray(),
+    loadProviders: async () => {
+      const own = await db.providers.toArray();
+      const server = serverChatProvider();
+      return server ? [...own, server] : own;
+    },
     updateProvider: async (id, patch) => {
-      await db.providers.update(id, patch);
+      if (id.startsWith('rhetor-serveur')) patchServerProvider(id, patch);
+      else await db.providers.update(id, patch);
     },
     getKey,
     adapterFor: getAdapter,

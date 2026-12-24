@@ -20,6 +20,13 @@ import { KINDS } from '@/lib/text';
 import { createFolder } from '@/features/collection/folders';
 import { toDraft } from '@/features/import/importStore';
 import { APP_ID, STORAGE_PREFIX } from '@/sync/app';
+import {
+  geminiEndpoint,
+  isServerProvider,
+  patchServerProvider,
+  serverGeminiProvider,
+  serverKey,
+} from '@/ai/serverAI';
 
 export const SERIES_SIZE = 10;
 /** Tranche de vidéo analysée par appel (secondes) et nombre maximal de tranches (1 h). */
@@ -100,6 +107,7 @@ export const mmss = (t: number) => {
 };
 
 async function keyOf(p: Provider): Promise<string> {
+  if (isServerProvider(p)) return serverKey();
   if (!p.apiKey.startsWith('enc:')) return p.apiKey;
   const ck = useSession.getState().cryptoKey;
   if (!ck) throw new Error('Clés verrouillées : déverrouille-les avec ton code.');
@@ -111,9 +119,11 @@ async function keyOf(p: Provider): Promise<string> {
  * elle est mise en pause et la suivante prend le relais, sans rien demander à l'utilisateur.
  */
 export async function withGemini<T>(fn: (p: Provider, key: string) => Promise<T>): Promise<T> {
-  const list = usableProviders(await db.providers.toArray(), Date.now()).filter(
+  const own = usableProviders(await db.providers.toArray(), Date.now()).filter(
     (p) => p.type === 'gemini',
   );
+  const server = serverGeminiProvider();
+  const list = server && usableProviders([server], Date.now()).length ? [...own, server] : own;
   if (!list.length) throw new NoGeminiKey();
   let last: unknown = null;
   for (const p of list) {
@@ -126,7 +136,8 @@ export async function withGemini<T>(fn: (p: Provider, key: string) => Promise<T>
     }
     try {
       const out = await fn(p, key);
-      void db.providers.update(p.id, { lastUsedAt: Date.now(), lastError: undefined });
+      if (isServerProvider(p)) patchServerProvider(p.id, { lastUsedAt: Date.now() });
+      else void db.providers.update(p.id, { lastUsedAt: Date.now(), lastError: undefined });
       return out;
     } catch (e) {
       last = e;
@@ -134,7 +145,9 @@ export async function withGemini<T>(fn: (p: Provider, key: string) => Promise<T>
         e instanceof AIError ? e.kind : e instanceof DOMException ? 'timeout' : 'network';
       if (!['quota', 'auth', 'server', 'timeout', 'network'].includes(kind)) throw e;
       const msg = e instanceof Error ? e.message : String(e);
-      await db.providers.update(p.id, pausePatch(kind as AIError['kind'], Date.now(), 6, msg));
+      const patch = pausePatch(kind as AIError['kind'], Date.now(), 6, msg);
+      if (isServerProvider(p)) patchServerProvider(p.id, patch);
+      else await db.providers.update(p.id, patch);
     }
   }
   if (last instanceof AIError && last.kind === 'quota')
@@ -169,34 +182,32 @@ async function scanSegment(
   known: string[],
 ): Promise<{ title?: string; end: boolean; items: VideoItem[] }> {
   const model = p.model || 'gemini-3.5-flash-lite';
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                fileData: { fileUri: url },
-                videoMetadata: { startOffset: `${from}s`, endOffset: `${from + SEGMENT}s` },
-              },
-              { text: scanPrompt(from, from + SEGMENT, known) },
-            ],
-          },
-        ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          mediaResolution: 'MEDIA_RESOLUTION_LOW',
-          maxOutputTokens: 8192,
+  const ep = geminiEndpoint(p, key, model);
+  const res = await fetch(ep.url, {
+    method: 'POST',
+    headers: ep.headers,
+    body: JSON.stringify({
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              fileData: { fileUri: url },
+              videoMetadata: { startOffset: `${from}s`, endOffset: `${from + SEGMENT}s` },
+            },
+            { text: scanPrompt(from, from + SEGMENT, known) },
+          ],
         },
-      }),
-      signal: AbortSignal.timeout(150_000),
-      cache: 'no-store',
-    },
-  );
+      ],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        mediaResolution: 'MEDIA_RESOLUTION_LOW',
+        maxOutputTokens: 8192,
+      },
+    }),
+    signal: AbortSignal.timeout(150_000),
+    cache: 'no-store',
+  });
   if (!res.ok) {
     const err = await toAIError(res);
     // Passage au-delà de la fin de la vidéo : ce n'est pas une erreur.

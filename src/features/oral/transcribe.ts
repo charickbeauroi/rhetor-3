@@ -11,6 +11,13 @@ import { AIError } from '@/ai/types';
 import { useSession } from '@/app/sessionStore';
 import { decryptString } from '@/lib/crypto';
 import { toAIError } from '@/ai/http';
+import {
+  geminiEndpoint,
+  isServerProvider,
+  patchServerProvider,
+  serverGeminiProvider,
+  serverKey,
+} from '@/ai/serverAI';
 
 export class NoAudioProvider extends Error {
   constructor() {
@@ -92,27 +99,25 @@ Réponds uniquement par un objet JSON : {"transcript": "…"}. Si l'audio est vi
 
 async function viaGemini(p: Provider, key: string, wav: Blob, signal: AbortSignal) {
   const model = p.model || 'gemini-3.5-flash-lite';
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { inline_data: { mime_type: 'audio/wav', data: await base64(wav) } },
-              { text: ASK },
-            ],
-          },
-        ],
-        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 },
-      }),
-      signal,
-      cache: 'no-store',
-    },
-  );
+  const ep = geminiEndpoint(p, key, model);
+  const res = await fetch(ep.url, {
+    method: 'POST',
+    headers: ep.headers,
+    body: JSON.stringify({
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            { inline_data: { mime_type: 'audio/wav', data: await base64(wav) } },
+            { text: ASK },
+          ],
+        },
+      ],
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 },
+    }),
+    signal,
+    cache: 'no-store',
+  });
   if (!res.ok) throw await toAIError(res);
   const d = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
@@ -151,13 +156,15 @@ async function viaWhisper(p: Provider, key: string, wav: Blob, signal: AbortSign
 
 /** Transcrit l'audio avec la première IA capable qui répond. */
 export async function transcribe(audio: Blob): Promise<string> {
-  const list = usableProviders(await db.providers.toArray(), Date.now()).filter(canTranscribe);
+  const own = usableProviders(await db.providers.toArray(), Date.now()).filter(canTranscribe);
+  const server = serverGeminiProvider();
+  const list = server && usableProviders([server], Date.now()).length ? [...own, server] : own;
   if (!list.length) throw new NoAudioProvider();
   const wav = await toWav(audio);
   const errors: string[] = [];
   for (const p of list) {
     try {
-      const key = await keyOf(p);
+      const key = isServerProvider(p) ? await serverKey() : await keyOf(p);
       const signal = AbortSignal.timeout(90_000);
       const text =
         p.type === 'gemini'
@@ -169,8 +176,11 @@ export async function transcribe(audio: Blob): Promise<string> {
       errors.push(`${p.label} : ${msg}`);
       // Clé épuisée, invalide ou en panne : pause, puis la clé suivante prend le relais.
       const kind = e instanceof AIError ? e.kind : 'timeout';
-      if (['quota', 'auth', 'server', 'timeout', 'network'].includes(kind))
-        await db.providers.update(p.id, pausePatch(kind, Date.now(), 6, msg));
+      if (['quota', 'auth', 'server', 'timeout', 'network'].includes(kind)) {
+        const patch = pausePatch(kind, Date.now(), 6, msg);
+        if (isServerProvider(p)) patchServerProvider(p.id, patch);
+        else await db.providers.update(p.id, patch);
+      }
     }
   }
   throw new Error(`Transcription impossible pour le moment (${errors.join(' ; ')})`);

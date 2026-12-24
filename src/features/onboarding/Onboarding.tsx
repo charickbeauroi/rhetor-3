@@ -21,7 +21,8 @@ import { plural } from '@/lib/text';
 import { installStarterPack, STARTER_COUNT } from '@/features/starter/starterPack';
 
 type Step = 'bienvenue' | 'profil' | 'photo' | 'cle' | 'code' | 'fin';
-const STEPS: Step[] = ['bienvenue', 'profil', 'photo', 'cle', 'code', 'fin'];
+// Plus de clé IA à fournir : l'IA de l'équipe Rhetor est incluse.
+const STEPS: Step[] = ['bienvenue', 'profil', 'photo', 'fin'];
 const STEP_KEY = 'rhetor3-onboarding-step';
 
 const QUICK = CATALOG.filter((c) => ['gemini', 'groq', 'mistral'].includes(c.id));
@@ -274,7 +275,7 @@ export function Onboarding() {
           <div className="term-font text-[22px]">{nickname}</div>
         </div>
         <div className="mt-8 space-y-2">
-          <button className="btn-primary w-full" onClick={() => saveProfile('cle')}>
+          <button className="btn-primary w-full" onClick={() => saveProfile('fin')}>
             {photo ? 'Continuer' : 'Plus tard'} <ArrowRight size={18} />
           </button>
           {photo && (

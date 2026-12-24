@@ -38,6 +38,7 @@ import {
   toggleDailySave,
 } from './daily';
 import { requirePremium } from '@/features/premium/premium';
+import { usePremium } from '@/features/premium/premium';
 
 /** Encadré d'échec : la roue s'est arrêtée, on peut relancer ou actualiser la page. */
 function DailyError({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -112,7 +113,8 @@ export function DailyCards() {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const providers = useLiveQuery(() => db.providers.toArray(), []);
-  const hasAI = usableProviders(providers ?? [], Date.now()).length > 0;
+  const premium = usePremium();
+  const hasAI = premium || usableProviders(providers ?? [], Date.now()).length > 0;
   const [flipped, setFlipped] = useState(false);
   const [exitDir, setExitDir] = useState<SwipeDir>('left');
   // Ordre local (optimiste) pour une rotation instantanée.
@@ -147,7 +149,7 @@ export function DailyCards() {
     if (busy || loading) return;
     if (!online) return toast('Hors connexion — il faut Internet pour de nouvelles cartes.');
     if (!hasAI)
-      return toast('Ajoute une clé IA pour recevoir de nouvelles cartes.', {
+      return toast('Active ton compte pour recevoir de nouvelles cartes chaque jour.', {
         action: { label: 'Paramètres', run: () => navigate('/parametres#ia') },
       });
     if (left <= 0)
@@ -306,7 +308,7 @@ export function DailyCards() {
             </p>
             <p className="mt-2 text-[14px] leading-relaxed text-muted">
               {online
-                ? 'Ajoute une clé IA dans Paramètres pour recevoir 10 citations et formules nouvelles chaque jour.'
+                ? 'Active ton compte pour recevoir de nouvelles cartes chaque jour.'
                 : 'Hors ligne : ajoute d’abord quelques cartes à ta collection.'}
             </p>
             <div className="mt-6 flex gap-2">
@@ -375,7 +377,7 @@ export function DailyCards() {
             !online
               ? 'Hors connexion'
               : !hasAI
-                ? 'Ajoute une clé IA'
+                ? 'Activer mon compte'
                 : left <= 0
                   ? 'Limite du jour atteinte'
                   : `Encore ${left} sur ${EXTRA_PILES_PER_DAY} aujourd’hui`
