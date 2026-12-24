@@ -6,7 +6,19 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'Rhetor';
+  // Sans contenu (rappel quotidien) : un message qui change chaque jour.
+  const MESSAGES = [
+    'L’exercice quotidien est souverain : 5 minutes de révision aujourd’hui ?',
+    'Ton examen du jour t’attend : le même pour tout le monde, à toi de briller.',
+    'Lire ne suffit pas : retourne quelques cartes, ta mémoire fera le reste.',
+    'Un mot de plus chaque jour, c’est 365 mots dans un an. On y va ?',
+    'Le classement du jour se joue maintenant. Prêt pour le concours ?',
+    'Sans exercice, pas de progrès. Une petite série de cartes ?',
+    'Les grands orateurs s’entraînent chaque jour. À ton tour !',
+  ];
+  const day = Math.floor(Date.now() / 86400000);
+  if (!data.body) data.body = MESSAGES[day % MESSAGES.length];
+  const title = data.title || 'Rhetor III';
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || 'Tes cartes du jour t’attendent.',

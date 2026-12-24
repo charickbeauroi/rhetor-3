@@ -76,7 +76,7 @@ export function ReminderSection() {
         onChange={(v) => apply(v)}
         disabled={busy || !!reason}
         label="Me rappeler de réviser"
-        hint="Une notification par jour, seulement si tu n’as pas encore révisé."
+        hint="Une notification par jour, même app fermée, pour ne pas laisser filer ton exercice."
       />
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-[14px] text-muted" htmlFor="rtime">
