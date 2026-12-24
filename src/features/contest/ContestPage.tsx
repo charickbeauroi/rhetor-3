@@ -26,6 +26,7 @@ import {
   ContestError,
   PERIOD_LABEL,
   pts,
+  recordContestLocally,
   SCOPE_LABEL,
   THIS_APP,
   untilNextDay,
@@ -432,6 +433,7 @@ function ExamRun({ me, onExit }: { me: Me; onExit: () => void }) {
       if (s.finished) {
         setResult({ summary: s.finished, rank: null, participants: 0 });
         writeLocal({ done: true, score: s.finished.score });
+        void recordContestLocally(s.finished);
         return;
       }
       if (s.question) {
@@ -476,6 +478,7 @@ function ExamRun({ me, onExit }: { me: Me; onExit: () => void }) {
         if (s.finished) {
           const fin = s.finished;
           writeLocal({ done: true, score: fin.score, rank: s.rank ?? null });
+          void recordContestLocally(fin);
           setTimeout(
             () =>
               setResult({

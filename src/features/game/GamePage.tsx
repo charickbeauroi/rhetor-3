@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Flame,
   Gamepad2,
-  GraduationCap,
   Mic,
   PenTool,
   Sparkles,
@@ -19,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ContestCard } from '@/features/contest/ContestCard';
 import { db } from '@/db/db';
-import { bumpDaily, updateSettings } from '@/db/repo';
+import { bumpDaily } from '@/db/repo';
 import type { Card, ExamMode, GameContent, GameMode } from '@/db/types';
 import { confirmDialog } from '@/components/Confirm';
 import { Confetti } from '@/components/Confetti';
@@ -33,7 +32,6 @@ import { CardStack } from '@/components/CardStack';
 import { EmptyState } from '@/components/EmptyState';
 import { Segmented } from '@/components/Segmented';
 import { buildGame, type Question } from './buildQuestions';
-import { computePoints } from '@/lib/score';
 import { schedule } from '@/lib/srs';
 import { haptic, tone } from '@/lib/haptics';
 import { uid } from '@/lib/id';
@@ -304,15 +302,6 @@ export function GamePage() {
   /** Partie en cours : examen du jour (points) ou entraînement libre. */
   const [kind, setKind] = useState<'examen' | 'entrainement'>('entrainement');
   const examMode: ExamMode = settings.examMode ?? 'melange';
-  const examDone = settings.examDay === todayKey();
-  const todayExam = useLiveQuery(
-    async () =>
-      (await db.gameSessions.where('date').aboveOrEqual(startOfToday()).toArray()).find(
-        (g) => g.kind === 'examen',
-      ),
-    [],
-  );
-  const untilMidnight = useUntilMidnight();
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -351,14 +340,13 @@ export function GamePage() {
     setFlipped(false);
     setFinished(false);
     startedAt.current = performance.now();
-    if (k === 'examen') void updateSettings({ examDay: todayKey() });
   };
 
   const startExam = async () => {
     if (
       !(await confirmDialog({
-        title: 'Commencer l’examen du jour ?',
-        message: `${plural(Math.min(settings.gameLength, examAvailable), 'question')} · ${EXAM_MODE_LABEL[examMode]}. Un seul essai par jour : si tu quittes en route, l’examen compte avec tes réponses.`,
+        title: 'Entraînement chronométré',
+        message: `${plural(Math.min(settings.gameLength, examAvailable), 'question')} · ${EXAM_MODE_LABEL[examMode]}. Sans points : refais-le autant que tu veux.`,
         confirmLabel: 'C’est parti',
       }))
     )
@@ -376,10 +364,7 @@ export function GamePage() {
       const outcome: Outcome = opt === null ? 'timeout' : opt === q.answer ? 'win' : 'lose';
       const correct = outcome === 'win';
       const newStreak = correct ? streak + 1 : 0;
-      const pts =
-        kind === 'examen'
-          ? computePoints(correct, performance.now() - startedAt.current, newStreak, limitMs)
-          : 0;
+      const pts = 0; // Les points du jour viennent du concours mondial.
       setAnswers((a) => {
         const n = a.slice();
         n[idx] = { q, chosen: opt, outcome, points: pts };
@@ -437,7 +422,7 @@ export function GamePage() {
       correct,
       total: questions.length,
       bestStreak: best,
-      kind,
+      kind: 'entrainement',
     });
   }, [questions, answers, kind, examMode, mode, content, score, best]);
 
@@ -445,9 +430,8 @@ export function GamePage() {
     if (kind === 'examen' && !finished) {
       if (
         !(await confirmDialog({
-          title: 'Arrêter l’examen ?',
-          message:
-            'Il comptera avec tes réponses actuelles : les questions restantes seront ratées.',
+          title: 'Arrêter l’entraînement ?',
+          message: 'Les questions restantes seront comptées comme ratées.',
           confirmLabel: 'Arrêter',
           danger: true,
         }))
@@ -535,7 +519,7 @@ export function GamePage() {
           {rate === 100 ? <Sparkles size={28} /> : <Trophy size={28} />}
         </div>
         <div className="text-[13px] font-medium uppercase tracking-[0.1em] text-muted">
-          {exam ? 'Examen du jour' : 'Entraînement'}
+          {exam ? 'Entraînement chronométré' : 'Entraînement'}
         </div>
         <div className="term-font mt-1 text-[56px] font-medium leading-none tabular-nums text-accent">
           {rate} %
@@ -555,8 +539,8 @@ export function GamePage() {
             <div className="text-[13px] text-muted">meilleure série</div>
           </div>
           <div className="card-surface p-4">
-            <div className="text-[22px] font-semibold tabular-nums">{exam ? `+${score}` : '—'}</div>
-            <div className="text-[13px] text-muted">{exam ? 'points' : 'sans points'}</div>
+            <div className="text-[22px] font-semibold tabular-nums">—</div>
+            <div className="text-[13px] text-muted">sans points</div>
           </div>
         </div>
         {exam && (
@@ -759,70 +743,36 @@ export function GamePage() {
     );
   }
 
-  // Accueil du jeu : examen du jour + entraînement libre
-  const examRate = todayExam?.total
-    ? Math.round((todayExam.correct / todayExam.total) * 100)
-    : null;
+  // Accueil du jeu : concours, entraînement chronométré et libre
   return (
     <div>
       <header className="mb-6">
         <h1 className="section-title">Jouer</h1>
         <p className="mt-1 text-[15px] text-muted">
-          Un examen par jour pour gagner des points, et l’entraînement autant que tu veux. Tout
-          marche hors ligne.
+          L’examen du jour, c’est le concours mondial. L’entraînement, autant que tu veux, même hors
+          ligne.
         </p>
       </header>
       <div className="max-w-2xl space-y-8">
         <ContestCard />
-        <section
-          className="relative overflow-hidden rounded-[28px] p-6 text-white shadow-float"
-          style={{
-            background:
-              'linear-gradient(135deg, rgb(var(--accent)) 0%, rgb(var(--accent) / 0.78) 100%)',
-          }}
-          aria-label="Examen du jour"
+        <button
+          type="button"
+          onClick={startExam}
+          disabled={examAvailable < 1}
+          className="card-surface flex w-full items-center gap-4 p-5 text-left transition hover:shadow-float active:scale-[0.99] disabled:opacity-60"
         >
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/80">
-            <GraduationCap size={16} /> Examen du jour
-          </div>
-          {examDone ? (
-            <>
-              <p className="mt-3 text-[22px] font-semibold leading-snug">
-                {examRate !== null
-                  ? `Fait : ${examRate} % de réussite`
-                  : 'Examen commencé aujourd’hui'}
-              </p>
-              <p className="mt-1 text-[14px] text-white/85">
-                {todayExam ? `+${todayExam.score} points · ` : ''}
-                Prochain examen dans {untilMidnight}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="mt-3 text-[22px] font-semibold leading-snug">
-                {plural(Math.min(settings.gameLength, examAvailable), 'question')} ·{' '}
-                {EXAM_MODE_LABEL[examMode]}
-              </p>
-              <p className="mt-1 text-[14px] text-white/85">
-                Un seul essai, chronométré. Rapidité et séries rapportent des bonus.
-              </p>
-              <button
-                className="btn mt-5 bg-white px-6 text-accent shadow-soft"
-                onClick={startExam}
-                disabled={examAvailable < 1}
-              >
-                Commencer l’examen
-              </button>
-            </>
-          )}
-          <Link
-            to="/parametres#jeu"
-            className="mt-4 block text-[12.5px] text-white/75 underline-offset-2 hover:underline"
-          >
-            Régler le mode et la durée de l’examen
-          </Link>
-        </section>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+            <Timer size={22} />
+          </span>
+          <span className="flex-1">
+            <span className="block text-[16px] font-semibold">Entraînement chronométré</span>
+            <span className="block text-[13.5px] text-muted">
+              {plural(Math.min(settings.gameLength, examAvailable), 'question')} ·{' '}
+              {EXAM_MODE_LABEL[examMode]}, sans points. L’examen du jour, c’est le concours mondial.
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-muted" />
+        </button>
 
         <Link
           to="/utilise-le"
@@ -960,25 +910,3 @@ const EXAM_MODE_LABEL: Record<ExamMode, string> = {
   'terme-def': 'Phrase → sens',
   trou: 'Phrase à trou',
 };
-
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
-
-/** « 7 h 12 min » jusqu'à minuit, mis à jour chaque minute. */
-function useUntilMidnight() {
-  const calc = () => {
-    const ms = startOfToday() + 86_400_000 - Date.now();
-    const h = Math.floor(ms / 3_600_000);
-    const m = Math.ceil((ms % 3_600_000) / 60_000);
-    return h ? `${h} h ${String(m === 60 ? 59 : m).padStart(2, '0')} min` : `${m} min`;
-  };
-  const [v, setV] = useState(calc);
-  useEffect(() => {
-    const t = setInterval(() => setV(calc()), 30_000);
-    return () => clearInterval(t);
-  }, []);
-  return v;
-}

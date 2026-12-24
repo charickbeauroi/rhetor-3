@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Dumbbell, Flame, Globe2, GraduationCap, Mic, RotateCcw, X } from 'lucide-react';
+import { Check, Dumbbell, Flame, Globe2, Mic, RotateCcw, X } from 'lucide-react';
 import { db } from '@/db/db';
 import { useSettings } from '@/app/hooks';
 import { todayKey } from '@/lib/dates';
@@ -113,7 +113,7 @@ export function PracticeNudge() {
         if (seen.count >= MAX_PER_DAY || Date.now() - seen.last < GAP) return;
         if (document.visibilityState !== 'visible') return;
         const now = await today(s.dailyGoal, s.examDay);
-        const done = now.reviewed >= now.goal && now.exam && now.contest;
+        const done = now.reviewed >= now.goal && (now.contest || now.exam);
         if (done) return;
         const next = (seen.msg + 1) % MESSAGES.length;
         localStorage.setItem(
@@ -138,19 +138,12 @@ export function PracticeNudge() {
         done: t.reviewed >= t.goal,
         to: '/reviser',
       },
-      {
-        key: 'examen',
-        icon: GraduationCap,
-        label: 'Examen du jour',
-        done: t.exam,
-        to: '/jouer',
-      },
     ];
     list.push({
       key: 'concours',
       icon: Globe2,
-      label: 'Concours mondial du jour',
-      done: t.contest,
+      label: 'Examen du jour (concours mondial)',
+      done: t.contest || t.exam,
       to: '/concours',
     });
     if ((APP_ID as string) === 'r3')

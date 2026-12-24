@@ -3,7 +3,6 @@ import { RhetorSuite } from '@/features/suite/RhetorSuite';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
-  Check,
   ChevronDown,
   Download,
   Eraser,
@@ -24,13 +23,12 @@ import { Toggle } from '@/components/Toggle';
 import { Sheet } from '@/components/Sheet';
 import { confirmDialog } from '@/components/Confirm';
 import { toast } from '@/app/toastStore';
-import { PALETTES } from '@/styles/palettes';
 import { ProvidersSection } from './ProvidersSection';
 import { ReminderSection } from './ReminderSection';
 import { AccountSection } from './AccountSection';
 import { InstallCard } from './InstallCard';
 import { ResetDialog, type ResetKind } from './ResetDialog';
-import { CardDisplaySection, LimitsSection, TextColorsSection } from './CardSettings';
+import { CardDisplaySection } from './CardSettings';
 import {
   deleteAccount,
   exportData,
@@ -61,62 +59,6 @@ function Section({ id, title, children }: { id?: string; title: string; children
       </h2>
       <div className="card-surface p-5">{children}</div>
     </section>
-  );
-}
-
-function PaletteSection() {
-  const s = useSettings();
-  const dark =
-    s.themeMode === 'sombre' ||
-    (s.themeMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  return (
-    <div>
-      <span className="label">Palette</span>
-      <div
-        className="grid grid-cols-4 gap-3 sm:grid-cols-8"
-        role="radiogroup"
-        aria-label="Palette de couleurs"
-      >
-        {PALETTES.map((p) => {
-          const c = dark ? p.dark : p.light;
-          const on = s.palette === p.id;
-          return (
-            <button
-              key={p.id}
-              role="radio"
-              aria-checked={on}
-              onClick={() => updateSettings({ palette: p.id })}
-              className="group flex flex-col items-center gap-1.5"
-            >
-              <span
-                className={`relative flex h-12 w-12 items-center justify-center rounded-full transition ${on ? 'ring-2 ring-offset-2 ring-offset-surface' : 'group-hover:scale-105'}`}
-                style={{
-                  background: `linear-gradient(135deg, ${c.soft} 50%, ${c.accent} 50%)`,
-                  ['--tw-ring-color' as string]: c.accent,
-                }}
-              >
-                {on && <Check size={18} className="text-white drop-shadow" />}
-              </span>
-              <span className="text-[11px] text-muted">{p.name}</span>
-            </button>
-          );
-        })}
-      </div>
-      {/* Aperçu en direct */}
-      <div className="mt-5 flex items-center gap-4 rounded-2xl bg-bg p-4">
-        <div className="flex aspect-[3/4] w-20 flex-col items-center justify-center rounded-2xl bg-surface shadow-soft">
-          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[7px] font-semibold uppercase text-accent">
-            Mot
-          </span>
-          <span className="term-font mt-1.5 text-[15px] text-accent">Aménité</span>
-        </div>
-        <div className="flex-1 space-y-2">
-          <div className="h-2.5 w-3/4 rounded-full bg-accent" />
-          <div className="h-2.5 w-1/2 rounded-full bg-accent-soft" />
-          <div className="h-2.5 w-2/3 rounded-full bg-accent2" />
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -521,7 +463,6 @@ export function SettingsPage() {
                 ]}
               />
             </div>
-            <PaletteSection />
             <div className="divide-y divide-line">
               <Toggle
                 label="Réduire les animations"
@@ -551,16 +492,8 @@ export function SettingsPage() {
           </div>
         </Section>
 
-        <Section id="couleurs" title="Couleurs du texte">
-          <TextColorsSection />
-        </Section>
-
         <Section id="affichage" title="Affichage des cartes">
           <CardDisplaySection />
-        </Section>
-
-        <Section id="regles" title="Règles de contenu">
-          <LimitsSection />
         </Section>
 
         <Section id="ia" title="Fournisseurs IA">

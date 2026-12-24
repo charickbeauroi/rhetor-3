@@ -1,4 +1,8 @@
 import { idToken } from '@/sync/cloud';
+import { db } from '@/db/db';
+import { bumpDaily, getSettings, updateSettings } from '@/db/repo';
+import { todayKey } from '@/lib/dates';
+import { uid } from '@/lib/id';
 import { APP_ID, STORAGE_PREFIX } from '@/sync/app';
 
 /**
@@ -248,3 +252,30 @@ export function untilNextDay(t = Date.now()): string {
 }
 
 export const pts = (n: number) => n.toLocaleString('fr-FR');
+
+/**
+ * Le concours est l'examen du jour : une fois fini, il compte aussi dans l'app
+ * (points, série, badges d'examen), une seule fois par jour.
+ */
+export async function recordContestLocally(s: Summary): Promise<void> {
+  try {
+    const settings = await getSettings();
+    if (settings.examDay === todayKey()) return;
+    await updateSettings({ examDay: todayKey() });
+    const points = Math.round(s.score / 10);
+    await db.gameSessions.add({
+      id: uid(),
+      date: Date.now(),
+      mode: 'terme-def',
+      content: 'melange',
+      score: points,
+      correct: s.correct,
+      total: s.total,
+      bestStreak: 0,
+      kind: 'examen',
+    });
+    if (points) await bumpDaily('points', points);
+  } catch {
+    /* enregistrement local impossible : sans gravité */
+  }
+}

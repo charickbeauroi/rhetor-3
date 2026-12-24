@@ -391,7 +391,15 @@ function TechniqueDetails({
             {card.examples.map((ex, i) => (
               <li key={i} className="flex gap-2 text-[13.5px] leading-snug text-example">
                 <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rotate-45 bg-accent/60" />
-                <span>{ex}</span>
+                <span>
+                  {ex}
+                  <SpeakButton
+                    text={ex}
+                    size={13}
+                    label="Écouter l’exemple"
+                    className="-my-2 ml-0.5 h-7 w-7 align-middle"
+                  />
+                </span>
               </li>
             ))}
           </ul>

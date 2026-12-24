@@ -38,9 +38,12 @@ export function mergeSettings(s: Partial<Settings> | undefined): Settings {
     ...defaultSettings,
     ...s,
     genDefaults: { ...defaultSettings.genDefaults, ...s.genDefaults },
-    limits: pick(defaultSettings.limits, s.limits),
+    // Règles de contenu fixes (plus de réglage) : les valeurs par défaut de l'app.
+    limits: defaultSettings.limits,
     openSections: pick(defaultSettings.openSections, s.openSections),
-    colors: { light: { ...s.colors?.light }, dark: { ...s.colors?.dark } },
+    // Thème unique par app : sa palette d'origine, sans couleurs personnalisées.
+    palette: defaultSettings.palette,
+    colors: { light: {}, dark: {} },
   } as Settings;
 }
 
