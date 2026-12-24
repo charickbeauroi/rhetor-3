@@ -26,6 +26,7 @@ import {
   ContestError,
   PERIOD_LABEL,
   pts,
+  readLocal,
   recordContestLocally,
   SCOPE_LABEL,
   THIS_APP,
@@ -43,6 +44,8 @@ import {
   type Title,
 } from './contest';
 import { Badge, MEDAL, Podium } from './Podium';
+import { ShareButtons } from '@/features/share/ShareButtons';
+import { renderContestImage } from '@/features/share/images';
 import { NameSheet } from './NameSheet';
 
 type Tab = 'examen' | 'classement' | 'palmares';
@@ -265,6 +268,23 @@ function ExamHome({ me, onStart, onBoard }: { me: Me; onStart: () => void; onBoa
               <button className="btn bg-white px-5 text-accent shadow-soft" onClick={onBoard}>
                 Voir le classement
               </button>
+              <ShareButtons
+                className="btn bg-white/15 px-5 text-white"
+                fileName="rhetor-concours"
+                title="Partager mon résultat"
+                make={(f) =>
+                  renderContestImage(
+                    {
+                      score: attempt.score,
+                      correct: attempt.correct,
+                      total: attempt.total,
+                      rank: readLocal()?.rank ?? null,
+                      participants: 0,
+                    },
+                    f,
+                  )
+                }
+              />
               {attempt.review && (
                 <button
                   className="btn bg-white/15 px-5 text-white"
@@ -760,6 +780,23 @@ function ExamResult({
             {review ? 'Masquer la correction' : 'Voir la correction'}
           </button>
         )}
+        <ShareButtons
+          className="btn-soft"
+          fileName="rhetor-concours"
+          title="Partager mon résultat"
+          make={(f) =>
+            renderContestImage(
+              {
+                score: summary.score,
+                correct: summary.correct,
+                total: summary.total,
+                rank,
+                participants,
+              },
+              f,
+            )
+          }
+        />
         <button className="btn-primary" onClick={onExit}>
           Voir le classement
         </button>

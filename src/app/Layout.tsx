@@ -22,6 +22,7 @@ import { HeaderAccount, SidebarAccount } from './AccountMenu';
 import { PracticeNudge } from './PracticeNudge';
 import { useIsTeam } from '@/sync/access';
 import { PaywallSheet } from '@/features/premium/Paywall';
+import { ExpiryNudge } from '@/features/premium/ExpiryNudge';
 
 const NAV = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
@@ -271,6 +272,7 @@ export function Layout() {
       </main>
       <TabBar />
       <PaywallSheet />
+      <ExpiryNudge />
       <PracticeNudge />
     </div>
   );

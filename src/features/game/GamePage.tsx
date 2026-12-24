@@ -403,7 +403,7 @@ export function GamePage() {
       await bumpDaily('reviewed');
       if (pts) await bumpDaily('points', pts);
     },
-    [q, answers, idx, streak, limitMs, reduce, shake, kind],
+    [q, answers, idx, streak, reduce, shake],
   );
 
   const left = useCountdown(!!q && !answered && !finished, limitMs, idx, () => resolve(null));

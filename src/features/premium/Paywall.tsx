@@ -137,9 +137,10 @@ function PriceHeader() {
 export function PaywallSheet() {
   const { open, reason, hide } = usePaywall();
   const premium = usePremium();
+  const trial = useAccess((s) => s.trial === true);
   return (
     <AnimatePresence>
-      {open && !premium && (
+      {open && (!premium || trial) && (
         <motion.div
           className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/45 p-3 backdrop-blur-sm sm:items-center"
           initial={{ opacity: 0 }}
@@ -212,9 +213,12 @@ export function LockMark({ className = '' }: { className?: string }) {
 /** Bandeau discret en haut de l'accueil pour la version gratuite. */
 export function FreeBanner() {
   const premium = usePremium();
+  const trial = useAccess((s) => s.trial === true);
+  const until = useAccess((s) => s.until);
   const show = usePaywall((s) => s.show);
   const [hidden, setHidden] = useState(false);
-  if (premium || hidden) return null;
+  if ((premium && !trial) || hidden) return null;
+  const days = trial && until ? Math.max(1, Math.ceil((until - Date.now()) / 86_400_000)) : 0;
   return (
     <div className="card-surface mb-5 flex items-center gap-3 p-4">
       <span
@@ -224,9 +228,15 @@ export function FreeBanner() {
         <Crown size={20} />
       </span>
       <button className="min-w-0 flex-1 text-left" onClick={() => show()}>
-        <span className="block text-[15px] font-semibold">Version gratuite</span>
+        <span className="block text-[15px] font-semibold">
+          {trial
+            ? `Essai : ${days} jour${days > 1 ? 's' : ''} restant${days > 1 ? 's' : ''}`
+            : 'Version gratuite'}
+        </span>
         <span className="block text-[13px] text-muted">
-          Active ton compte pour créer tes cartes : {PRICE} {PRICE_PERIOD}.
+          {trial
+            ? `Tout Rhetor est ouvert. Garde-le ensuite : ${PRICE} ${PRICE_PERIOD}.`
+            : `Active ton compte pour créer tes cartes : ${PRICE} ${PRICE_PERIOD}.`}
         </span>
       </button>
       <button className="btn-primary shrink-0 px-4 text-[14px]" onClick={() => show()}>

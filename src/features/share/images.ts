@@ -538,3 +538,75 @@ export async function renderCardImage(
   footer(ctx, W, H, f);
   return toBlob(c);
 }
+
+/* ───────────── Concours mondial ───────────── */
+
+const MEDALS = ['#e9b730', '#aeb7c4', '#c98a55'];
+
+export async function renderContestImage(
+  r: { score: number; correct: number; total: number; rank: number | null; participants: number },
+  f: ImageFormat,
+): Promise<Blob> {
+  await ready();
+  const t = await theme();
+  const { c, ctx, W, H } = canvas(f);
+  background(ctx, W, H, t);
+  const story = f === 'story';
+  const pw = 860;
+  const ph = story ? 900 : 700;
+  const px = (W - pw) / 2;
+  const py = story ? 470 : 110;
+  panel(ctx, px, py, pw, ph);
+  f1Frame(ctx, px, py, pw, ph, t.accent);
+  const cx = W / 2;
+  let y = py + (story ? 150 : 110);
+  text(ctx, 'CONCOURS MONDIAL', cx, y, `700 26px ${SANS}`, t.accent);
+  y += 44;
+  text(ctx, frDate(), cx, y, `400 28px ${SANS}`, MUTED);
+  y += story ? 250 : 190;
+  const podium = r.rank !== null && r.rank <= 3;
+  const big = r.rank !== null ? (r.rank === 1 ? '1re' : `${r.rank}e`) : `${r.score}`;
+  text(
+    ctx,
+    big,
+    cx,
+    y,
+    `500 ${story ? 210 : 170}px ${SERIF}`,
+    podium ? MEDALS[(r.rank ?? 1) - 1] : t.accent,
+  );
+  y += story ? 80 : 64;
+  ornament(ctx, cx, y, t.accent);
+  y += story ? 90 : 70;
+  const head =
+    r.rank === null
+      ? 'points au concours du jour'
+      : r.rank === 1
+        ? 'Première place du jour !'
+        : podium
+          ? 'Sur le podium du jour !'
+          : `place sur ${r.participants} participants`;
+  text(ctx, head, cx, y, `500 46px ${SERIF}`, INK);
+  y += story ? 150 : 110;
+  const cols = [
+    [`${r.correct}/${r.total}`, 'bonnes réponses'],
+    [`${r.score}`, 'points'],
+    [`${r.participants || '—'}`, 'participants'],
+  ];
+  cols.forEach(([v, l], i) => {
+    const x = px + pw * ((i + 0.5) / 3);
+    text(ctx, v, x, y, `600 52px ${SANS}`, INK);
+    text(ctx, l, x, y + 44, `400 24px ${SANS}`, MUTED);
+  });
+  if (t.name)
+    text(
+      ctx,
+      t.name,
+      cx,
+      py + ph + (story ? 110 : 0) - (story ? 0 : -70),
+      `500 34px ${SANS}`,
+      'rgba(255,255,255,0.92)',
+    );
+  if (story) text(ctx, 'Même examen pour tout le monde', cx, 330, `500 54px ${SERIF}`, '#fff');
+  footer(ctx, W, H, f);
+  return toBlob(c);
+}

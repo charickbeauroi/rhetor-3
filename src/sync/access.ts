@@ -25,8 +25,10 @@ interface AccessState {
   checking: boolean;
   /** Droits d'équipe (tous faux pour un utilisateur ordinaire). */
   perms: Perms;
-  /** Fin de l'accès payé, si connue. */
+  /** Fin de l'accès payé (ou de l'essai), si connue. */
   until?: number;
+  /** Accès d'essai (7 jours offerts à l'inscription). */
+  trial?: boolean;
   check(): Promise<void>;
 }
 
@@ -115,7 +117,12 @@ export const useAccess = create<AccessState>((set, get) => ({
     set({ checking: false });
     if (res === null) return; // vérification impossible : on garde l'état connu
     remember(u.uid, res.active, res.perms, res.until);
-    set({ status: res.active ? 'active' : 'inactive', perms: res.perms, until: res.until });
+    set({
+      status: res.active ? 'active' : 'inactive',
+      perms: res.perms,
+      until: res.until,
+      trial: res.trial,
+    });
   },
 }));
 

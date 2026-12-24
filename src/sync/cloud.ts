@@ -396,6 +396,7 @@ export async function fetchAccess(): Promise<{
   active: boolean;
   perms: Perms;
   until?: number;
+  trial?: boolean;
 } | null> {
   const u = currentUser();
   if (!u) return { active: false, perms: NO_PERMS };
@@ -412,6 +413,7 @@ export async function fetchAccess(): Promise<{
       active: bool(acc?.fields?.active) && (until ?? Infinity) > Date.now(),
       perms: NO_PERMS,
       until,
+      trial: bool(acc?.fields?.trial),
     };
   } catch {
     return null;
