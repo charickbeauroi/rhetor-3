@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import type { Card } from '@/db/types';
 import { Card3D } from '@/components/Card3D';
+import { Sheet } from '@/components/Sheet';
+import { WaitBar } from '@/components/WaitBar';
 import { AIButton } from '@/components/AIButton';
 import { useOnline } from '@/app/hooks';
 import { toast } from '@/app/toastStore';
@@ -23,7 +25,63 @@ import { AddHeader } from '@/features/add/AddTabs';
 import { SaveToggle } from '@/features/home/DailyCards';
 import { useCollectionTerms } from '@/features/inbox/InboxCards';
 import { APP_ID } from '@/sync/app';
-import { mmss, SERIES_SIZE, toggleVideoCard, useVideo, watchUrl, type VideoItem } from './video';
+import {
+  mmss,
+  nextVideoFolderName,
+  SERIES_SIZE,
+  setVideoFolder,
+  toggleVideoCard,
+  useVideo,
+  videoFolderExists,
+  watchUrl,
+  type VideoItem,
+} from './video';
+
+/** Fenêtre « Dans quel dossier ? » : « Vidéo 1 » par défaut, nom modifiable (30 caractères). */
+function FolderAsk({
+  open,
+  count,
+  onDone,
+  onCancel,
+}: {
+  open: boolean;
+  count: number;
+  onDone: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState('');
+  useEffect(() => {
+    if (open) void nextVideoFolderName().then(setName);
+  }, [open]);
+  return (
+    <Sheet open={open} onClose={onCancel} title="Dans quel dossier ?">
+      <div className="space-y-4">
+        <p className="text-[14px] text-muted">
+          {count > 1 ? `Tes ${count} cartes` : 'Ta carte'} et les prochaines que tu garderas de
+          cette vidéo iront dans ce dossier. Tu pourras le renommer à tout moment.
+        </p>
+        <div>
+          <label className="label" htmlFor="video-folder">
+            Nom du dossier
+          </label>
+          <input
+            id="video-folder"
+            className="input"
+            value={name}
+            maxLength={30}
+            autoFocus
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && name.trim() && onDone(name)}
+          />
+          <p className="mt-1 text-right text-[12px] text-muted">{name.length} / 30</p>
+        </div>
+        <button className="btn-primary w-full" disabled={!name.trim()} onClick={() => onDone(name)}>
+          Valider
+        </button>
+      </div>
+    </Sheet>
+  );
+}
 
 const GOAL_TEXT: Record<string, string> = {
   r1: 'les mots et expressions qui enrichissent ton vocabulaire',
@@ -48,6 +106,7 @@ function SeriesView() {
   const [series, setSeries] = useState(0);
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [asking, setAsking] = useState<Card[] | null>(null);
   const total = v ? Math.ceil(v.items.length / SERIES_SIZE) : 0;
 
   useEffect(() => {
@@ -71,21 +130,38 @@ function SeriesView() {
     setIdx(0);
     setFlipped(false);
   };
-  const toggle = async (card: Card) => {
-    const r = await toggleVideoCard(card, v.title);
-    if (r === 'duplicate') toast(`« ${card.term} » est déjà dans ta collection.`);
-    else if (r === 'saved') haptic([6, 30, 6]);
-  };
-  const saveAll = async () => {
+  /** Enregistre des cartes dans le dossier de la vidéo ; le demande d'abord s'il n'existe pas. */
+  const store = async (list: Card[], folderId?: string) => {
+    const needsFolder = list.some((c) => (c.kind as string) !== 'piege');
+    let fid = folderId;
+    if (!fid && needsFolder) {
+      if (!(await videoFolderExists(v))) return setAsking(list);
+      fid = v.folderId;
+    }
     let n = 0;
-    for (const r of ready)
-      if (!terms?.has(normalizeTerm(r.card.term))) {
-        if ((await toggleVideoCard(r.card, v.title)) === 'saved') n++;
-      }
-    toast(n ? `${plural(n, 'carte enregistrée', 'cartes enregistrées')}` : 'Rien de nouveau.', {
-      tone: n ? 'succes' : undefined,
-    });
+    for (const c of list) {
+      const r = await toggleVideoCard(c, fid);
+      if (r === 'saved') n++;
+      else if (r === 'duplicate' && list.length === 1)
+        toast(`« ${c.term} » est déjà dans ta collection.`);
+    }
+    if (n) haptic([6, 30, 6]);
+    if (list.length > 1)
+      toast(n ? `${plural(n, 'carte enregistrée', 'cartes enregistrées')}` : 'Rien de nouveau.', {
+        tone: n ? 'succes' : undefined,
+      });
   };
+  const toggle = async (card: Card) => {
+    // Déjà enregistrée : on la retire (pas besoin de dossier).
+    if (terms?.has(normalizeTerm(card.term))) {
+      const r = await toggleVideoCard(card);
+      if (r === 'duplicate') toast(`« ${card.term} » est déjà dans ta collection.`);
+      return;
+    }
+    await store([card]);
+  };
+  const saveAll = () =>
+    store(ready.map((r) => r.card).filter((c) => !terms?.has(normalizeTerm(c.term))));
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -150,12 +226,14 @@ function SeriesView() {
             />
           </motion.div>
         ) : (
-          <div className="flex aspect-[3/4] w-full max-w-[340px] flex-col items-center justify-center rounded-[28px] bg-surface p-8 text-center shadow-soft">
+          <div className="flex aspect-[3/4] w-full max-w-[340px] flex-col items-center justify-center gap-5 rounded-[28px] bg-surface p-8 text-center shadow-soft">
             <Loader2 size={30} className="animate-spin text-accent" />
-            <p className="mt-4 text-[15px] font-medium">Préparation des cartes…</p>
-            <p className="mt-1 text-[13px] text-muted">
-              Définitions, exemples et exercices pour cette série.
-            </p>
+            <WaitBar
+              key={`${v.id}-${series}`}
+              expected={35}
+              label="Préparation des cartes de la série"
+              detail="Définitions, exemples et exercices"
+            />
           </div>
         )}
 
@@ -198,10 +276,24 @@ function SeriesView() {
           </button>
         </div>
         {isBuilding && ready.length > 0 && (
-          <p className="mt-2 text-[12.5px] text-muted">
-            {ready.length} / {items.length} cartes prêtes…
-          </p>
+          <div className="mt-3 w-full max-w-[340px]">
+            <WaitBar
+              expected={30}
+              done={ready.length / items.length}
+              label={`${ready.length} / ${items.length} cartes prêtes`}
+            />
+          </div>
         )}
+        <FolderAsk
+          open={!!asking}
+          count={asking?.length ?? 1}
+          onCancel={() => setAsking(null)}
+          onDone={(name) => {
+            const list = asking ?? [];
+            setAsking(null);
+            void setVideoFolder(name).then((fid) => store(list, fid));
+          }}
+        />
       </section>
 
       <aside className="card-surface h-fit space-y-3 p-5">
@@ -333,13 +425,14 @@ export function VideoPage() {
           {current.items.length === 0 ? (
             <div className="card-surface flex flex-col items-center p-8 text-center">
               {scanning ? (
-                <>
-                  <Loader2 size={30} className="animate-spin text-accent" />
-                  <p className="mt-4 text-[16px] font-semibold">L’IA regarde la vidéo…</p>
-                  <p className="mt-1 text-[13.5px] text-muted">
-                    Les premières cartes arrivent dans moins d’une minute.
-                  </p>
-                </>
+                <div className="w-full max-w-md space-y-4">
+                  <Loader2 size={30} className="mx-auto animate-spin text-accent" />
+                  <WaitBar
+                    expected={50}
+                    label="L’IA regarde les 10 premières minutes de la vidéo"
+                    detail="Les premières cartes arrivent juste après"
+                  />
+                </div>
               ) : (
                 <>
                   <p className="text-[16px] font-semibold">Rien d’intéressant repéré</p>
@@ -356,6 +449,16 @@ export function VideoPage() {
             </div>
           ) : (
             <>
+              {scanning && (
+                <div className="card-surface p-4">
+                  <WaitBar
+                    key={current.segments}
+                    expected={50}
+                    label={`Analyse de la suite : ${mmss(current.segments * 600)} à ${mmss((current.segments + 1) * 600)}`}
+                    detail={`${current.items.length} éléments déjà repérés · tu peux parcourir les cartes en attendant`}
+                  />
+                </div>
+              )}
               {!current.done && !scanning && online && (
                 <button
                   className="btn-ghost text-[13.5px]"

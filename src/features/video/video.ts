@@ -9,7 +9,8 @@ import { create } from 'zustand';
 import { db } from '@/db/db';
 import type { Card, CardKind, Provider } from '@/db/types';
 import { saveCard } from '@/db/repo';
-import { usableProviders } from '@/ai/router';
+import { pausePatch, usableProviders } from '@/ai/router';
+import { AIError } from '@/ai/types';
 import { toAIError } from '@/ai/http';
 import { cardsFromTerms } from '@/ai/services';
 import { useSession } from '@/app/sessionStore';
@@ -48,6 +49,8 @@ export interface VideoAnalysis {
   /** Tranches analysées ; `done` quand toute la vidéo (ou la limite d'1 h) est parcourue. */
   segments: number;
   done: boolean;
+  /** Dossier choisi pour les cartes de cette vidéo (« Vidéo 1 » par défaut). */
+  folderId?: string;
 }
 
 export class NoGeminiKey extends Error {
@@ -96,16 +99,49 @@ export const mmss = (t: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 };
 
-async function geminiProvider(): Promise<{ p: Provider; key: string }> {
+async function keyOf(p: Provider): Promise<string> {
+  if (!p.apiKey.startsWith('enc:')) return p.apiKey;
+  const ck = useSession.getState().cryptoKey;
+  if (!ck) throw new Error('Clés verrouillées : déverrouille-les avec ton code.');
+  return decryptString(ck, p.apiKey);
+}
+
+/**
+ * Essaie chaque clé Gemini, dans l'ordre : quand l'une est épuisée (quota), invalide ou en panne,
+ * elle est mise en pause et la suivante prend le relais, sans rien demander à l'utilisateur.
+ */
+export async function withGemini<T>(fn: (p: Provider, key: string) => Promise<T>): Promise<T> {
   const list = usableProviders(await db.providers.toArray(), Date.now()).filter(
     (p) => p.type === 'gemini',
   );
   if (!list.length) throw new NoGeminiKey();
-  const p = list[0];
-  if (!p.apiKey.startsWith('enc:')) return { p, key: p.apiKey };
-  const ck = useSession.getState().cryptoKey;
-  if (!ck) throw new Error('Clés verrouillées : déverrouille-les avec ton code.');
-  return { p, key: await decryptString(ck, p.apiKey) };
+  let last: unknown = null;
+  for (const p of list) {
+    let key: string;
+    try {
+      key = await keyOf(p);
+    } catch (e) {
+      last = e;
+      continue;
+    }
+    try {
+      const out = await fn(p, key);
+      void db.providers.update(p.id, { lastUsedAt: Date.now(), lastError: undefined });
+      return out;
+    } catch (e) {
+      last = e;
+      const kind =
+        e instanceof AIError ? e.kind : e instanceof DOMException ? 'timeout' : 'network';
+      if (!['quota', 'auth', 'server', 'timeout', 'network'].includes(kind)) throw e;
+      const msg = e instanceof Error ? e.message : String(e);
+      await db.providers.update(p.id, pausePatch(kind as AIError['kind'], Date.now(), 6, msg));
+    }
+  }
+  if (last instanceof AIError && last.kind === 'quota')
+    throw new Error(
+      'Toutes tes clés Gemini ont atteint leur limite gratuite. Réessaie plus tard, ou ajoute une autre clé Gemini.',
+    );
+  throw last instanceof Error ? last : new Error('Aucune clé Gemini disponible pour le moment.');
 }
 
 function scanPrompt(from: number, to: number, known: string[]) {
@@ -234,6 +270,7 @@ interface VideoState {
   error: string | null;
   noKey: boolean;
   open(id: string): void;
+  setFolder(id: string, folderId: string): void;
   close(): void;
   remove(id: string): void;
   analyze(url: string): Promise<void>;
@@ -264,6 +301,10 @@ export const useVideo = create<VideoState>((set, get) => {
     noKey: false,
     open: (id) => set({ current: get().list.find((v) => v.id === id) ?? null, error: null }),
     close: () => set({ current: null, error: null }),
+    setFolder: (id, folderId) => {
+      const v = get().list.find((x) => x.id === id);
+      if (v) save({ ...v, folderId });
+    },
     remove: (id) => {
       const list = get().list.filter((v) => v.id !== id);
       writeAll(list);
@@ -289,16 +330,17 @@ export const useVideo = create<VideoState>((set, get) => {
       set({ current: v, scanning: !v.done, error: null, noKey: false });
       if (v.done) return;
       try {
-        const { p, key } = await geminiProvider();
         const mine = new Set((await known()).map(normalizeTerm));
         while (!v.done && v.segments < MAX_SEGMENTS && v.items.length < MAX_ITEMS) {
           const from = v.segments * SEGMENT;
-          const r = await scanSegment(
-            p,
-            key,
-            v.url,
-            from,
-            v.items.map((i) => i.term),
+          const r = await withGemini((p, key) =>
+            scanSegment(
+              p,
+              key,
+              v.url,
+              from,
+              v.items.map((i) => i.term),
+            ),
           );
           const have = new Set([...mine, ...v.items.map((i) => normalizeTerm(i.term))]);
           const fresh = r.items.filter((i) => {
@@ -366,18 +408,35 @@ export const useVideo = create<VideoState>((set, get) => {
   };
 });
 
-/** Dossier de la vidéo (créé au premier enregistrement). */
-async function videoFolderId(title: string): Promise<string> {
-  const name = `▶ ${title}`.slice(0, 60);
-  const key = normalizeTerm(name);
+/** Nom proposé pour le dossier d'une nouvelle vidéo : « Vidéo 1 », « Vidéo 2 »… */
+export async function nextVideoFolderName(): Promise<string> {
+  const nums = (await db.folders.toArray())
+    .map((f) => /^vid[ée]o\s+(\d+)$/i.exec(f.name.trim())?.[1])
+    .filter(Boolean)
+    .map(Number);
+  return `Vidéo ${nums.length ? Math.max(...nums) + 1 : 1}`;
+}
+
+/** Le dossier choisi pour cette vidéo existe-t-il encore ? */
+export async function videoFolderExists(v: VideoAnalysis): Promise<boolean> {
+  return !!v.folderId && !!(await db.folders.get(v.folderId));
+}
+
+/** Crée le dossier de la vidéo et le retient pour ses prochaines cartes. */
+export async function setVideoFolder(name: string): Promise<string> {
+  const v = useVideo.getState().current;
+  const clean = name.trim().slice(0, 30) || (await nextVideoFolderName());
+  const key = normalizeTerm(clean);
   const found = (await db.folders.toArray()).find((f) => normalizeTerm(f.name) === key);
-  return (found ?? (await createFolder(name))).id;
+  const id = (found ?? (await createFolder(clean))).id;
+  if (v) useVideo.getState().setFolder(v.id, id);
+  return id;
 }
 
 /** Enregistre la carte, ou la retire si elle vient de cette vidéo et est déjà enregistrée. */
 export async function toggleVideoCard(
   card: Card,
-  title: string,
+  folderId?: string,
 ): Promise<'saved' | 'removed' | 'duplicate'> {
   const n = normalizeTerm(card.term);
   const same = await db.cards.filter((c) => normalizeTerm(c.term) === n).toArray();
@@ -387,11 +446,11 @@ export async function toggleVideoCard(
     await db.cards.delete(mine.id);
     return 'removed';
   }
-  const kindOwnFolder = (card.kind as string) === 'piege';
+  const ownFolder = (card.kind as string) === 'piege';
   await saveCard(
     {
       ...card,
-      folderId: kindOwnFolder ? undefined : await videoFolderId(title),
+      folderId: ownFolder ? undefined : folderId,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     },

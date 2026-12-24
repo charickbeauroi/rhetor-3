@@ -6,7 +6,8 @@
  */
 import { db } from '@/db/db';
 import type { Provider } from '@/db/types';
-import { usableProviders } from '@/ai/router';
+import { pausePatch, usableProviders } from '@/ai/router';
+import { AIError } from '@/ai/types';
 import { useSession } from '@/app/sessionStore';
 import { decryptString } from '@/lib/crypto';
 import { toAIError } from '@/ai/http';
@@ -164,7 +165,12 @@ export async function transcribe(audio: Blob): Promise<string> {
           : await viaWhisper(p, key, wav, signal);
       return text;
     } catch (e) {
-      errors.push(`${p.label} : ${e instanceof Error ? e.message : String(e)}`);
+      const msg = e instanceof Error ? e.message : String(e);
+      errors.push(`${p.label} : ${msg}`);
+      // Clé épuisée, invalide ou en panne : pause, puis la clé suivante prend le relais.
+      const kind = e instanceof AIError ? e.kind : 'timeout';
+      if (['quota', 'auth', 'server', 'timeout', 'network'].includes(kind))
+        await db.providers.update(p.id, pausePatch(kind, Date.now(), 6, msg));
     }
   }
   throw new Error(`Transcription impossible pour le moment (${errors.join(' ; ')})`);

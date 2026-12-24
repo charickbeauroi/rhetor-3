@@ -19,6 +19,7 @@ import type { OralMode, OralResult, Recording } from '@/db/types';
 import { useOnline } from '@/app/hooks';
 import { toast } from '@/app/toastStore';
 import { haptic } from '@/lib/haptics';
+import { WaitBar } from '@/components/WaitBar';
 import { plural } from '@/lib/text';
 import {
   analyze,
@@ -476,6 +477,12 @@ export function OralPage() {
                 </Link>
               )}
             </div>
+          )}
+          {busy && (
+            <WaitBar
+              expected={Math.round(20 + recorder.elapsed / 4)}
+              label="L’IA écoute ton enregistrement, puis te note"
+            />
           )}
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary" onClick={() => void submit()} disabled={busy}>

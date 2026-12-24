@@ -291,7 +291,7 @@ function RandomGenerate() {
               className="w-full accent-[rgb(var(--accent))]"
             />
           </div>
-          <AIButton className="btn-primary w-full" onClick={run} loading={loading}>
+          <AIButton className="btn-primary w-full" onClick={run} loading={loading} progress={false}>
             {items.length ? 'Régénérer' : 'Générer'}
           </AIButton>
           <AIErrorPanel error={error} />

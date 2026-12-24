@@ -315,8 +315,9 @@ function Picker({ existing, onPick }: { existing: Provider[]; onPick: (e: Catalo
   return (
     <div className="space-y-2">
       <p className="mb-3 text-[14px] leading-relaxed text-muted">
-        Toutes ces IA ont une offre gratuite. Tu peux ajouter plusieurs clés de la même IA : Rhetor
-        I passe à la suivante quand l’une atteint sa limite.
+        Toutes ces IA ont une offre gratuite. Tu peux ajouter plusieurs clés de la même IA (par
+        exemple plusieurs comptes Gemini) : l’app passe toute seule à la suivante quand l’une
+        atteint sa limite gratuite.
       </p>
       {CATALOG.map((e) => {
         const n = count(e);

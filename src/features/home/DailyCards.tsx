@@ -15,6 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { db } from '@/db/db';
 import type { DailyItem } from '@/db/types';
 import { Card3D, CardBackDesign } from '@/components/Card3D';
+import { WaitBar } from '@/components/WaitBar';
 import type { CardMenuTarget } from '@/features/cardmenu/store';
 import { useFavoriteIds } from '@/features/cardmenu/useFavoriteIds';
 import type { Card } from '@/db/types';
@@ -278,9 +279,13 @@ export function DailyCards() {
             back={<CardBackDesign />}
           />
         </div>
-        <p className="mt-6 text-[14px] text-muted">
-          {online ? 'L’IA choisit tes phrases du jour…' : 'Préparation de tes cartes…'}
-        </p>
+        {online ? (
+          <div className="mt-6 w-full max-w-[340px]">
+            <WaitBar expected={40} label="L’IA choisit tes phrases du jour…" />
+          </div>
+        ) : (
+          <p className="mt-6 text-[14px] text-muted">Préparation de tes cartes…</p>
+        )}
       </div>
     );
   }
@@ -407,6 +412,11 @@ export function DailyCards() {
           <>Glisse pour passer · touche pour retourner · ✓ pour retenir</>
         )}
       </p>
+      {busy && (
+        <div className="mt-4 w-full max-w-[340px]">
+          <WaitBar expected={35} label="Préparation de nouvelles cartes" />
+        </div>
+      )}
       {error && !busy && !loading && <DailyError message={error} onRetry={retry} />}
     </div>
   );

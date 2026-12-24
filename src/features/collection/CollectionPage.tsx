@@ -33,6 +33,13 @@ import { useSettings } from '@/app/hooks';
 import { useCardMenu } from '@/features/cardmenu/store';
 import { useLongPress } from '@/features/cardmenu/useLongPress';
 import { groupCards, searchHit, VIEW_LABEL, type CollectionView } from './grouping';
+import {
+  FOLDER_SORT_LABEL,
+  loadFolderSort,
+  saveFolderSort,
+  sortFolders,
+  type FolderSort,
+} from './folderSort';
 import { ImportEditor } from './ImportEditor';
 import { Card3D, CardBackDesign, CardDetails, KindBadge } from '@/components/Card3D';
 import { FolderIcon } from '@/components/FolderIcon';
@@ -356,7 +363,15 @@ function CardTile({
 export function CollectionPage() {
   const cards = useLiveQuery(() => db.cards.toArray(), []);
   const foldersRaw = useLiveQuery(() => db.folders.orderBy('order').toArray(), []);
-  const folders = useMemo(() => foldersRaw ?? [], [foldersRaw]);
+  const [folderSort, setFolderSortState] = useState<FolderSort>(loadFolderSort);
+  const setFolderSort = (s: FolderSort) => {
+    setFolderSortState(s);
+    saveFolderSort(s);
+  };
+  const folders = useMemo(
+    () => sortFolders(foldersRaw ?? [], cards ?? [], folderSort),
+    [foldersRaw, cards, folderSort],
+  );
   const [params, setParams] = useSearchParams();
   const selectedFolder = params.get('dossier') ?? ALL;
   const selectedImport = params.get('import');
@@ -752,8 +767,10 @@ export function CollectionPage() {
           ))}
         </div>
       </div>
-      <div className="mb-5 flex items-center justify-between text-[13px] text-muted">
-        <span aria-live="polite">{plural(shownCount, 'carte')}</span>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[13px] text-muted">
+        <span aria-live="polite" className="mr-auto">
+          {plural(shownCount, 'carte')}
+        </span>
         <label className={`flex items-center gap-2 ${cview === 'dossiers' ? '' : 'invisible'}`}>
           Trier
           <select
@@ -765,6 +782,20 @@ export function CollectionPage() {
             <option value="alpha">Alphabétique</option>
             <option value="due">Prochaine révision</option>
             <option value="faibles">Points faibles</option>
+          </select>
+        </label>
+        <label className={`flex items-center gap-2 ${cview === 'dossiers' ? '' : 'hidden'}`}>
+          Dossiers
+          <select
+            className="rounded-xl border border-line bg-surface px-2 py-1.5 text-[13px] text-ink"
+            value={folderSort}
+            onChange={(e) => setFolderSort(e.target.value as FolderSort)}
+          >
+            {(Object.keys(FOLDER_SORT_LABEL) as FolderSort[]).map((k) => (
+              <option key={k} value={k}>
+                {FOLDER_SORT_LABEL[k]}
+              </option>
+            ))}
           </select>
         </label>
       </div>
