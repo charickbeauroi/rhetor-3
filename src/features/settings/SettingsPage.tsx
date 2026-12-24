@@ -541,6 +541,12 @@ export function SettingsPage() {
                 checked={s.sounds}
                 onChange={(v) => updateSettings({ sounds: v })}
               />
+              <Toggle
+                label="Rappels d’entraînement"
+                hint="De temps en temps, si l’exercice du jour n’est pas fait"
+                checked={s.practiceNudges !== false}
+                onChange={(v) => updateSettings({ practiceNudges: v })}
+              />
             </div>
           </div>
         </Section>

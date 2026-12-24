@@ -19,6 +19,7 @@ import { useBackgroundTasks } from './background';
 import { isAddPath, lastAddTab } from '@/features/add/AddTabs';
 import { AIStatus } from './AIStatus';
 import { HeaderAccount, SidebarAccount } from './AccountMenu';
+import { PracticeNudge } from './PracticeNudge';
 import { useIsTeam } from '@/sync/access';
 
 const NAV = [
@@ -268,6 +269,7 @@ export function Layout() {
         </motion.div>
       </main>
       <TabBar />
+      <PracticeNudge />
     </div>
   );
 }

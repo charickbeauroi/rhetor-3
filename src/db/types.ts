@@ -161,6 +161,8 @@ export interface Settings {
   palette: string;
   reduceMotion: boolean;
   haptics: boolean;
+  /** Rappels de pratique quotidienne (fenêtre de temps en temps). Activés par défaut. */
+  practiceNudges?: boolean;
   sounds: boolean;
   dailyGoal: number;
   gameLength: number;
