@@ -1,17 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'framer-motion';
-import {
-  Check,
-  ChevronRight,
-  Loader2,
-  PenLine,
-  RefreshCw,
-  RotateCw,
-  Sparkles,
-  WifiOff,
-} from 'lucide-react';
+import { Check, ChevronRight, PenLine, RotateCw, Sparkles, WifiOff } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { db } from '@/db/db';
 import type { DailyItem } from '@/db/types';
 import { Card3D, CardBackDesign } from '@/components/Card3D';
@@ -26,19 +17,8 @@ import { toast } from '@/app/toastStore';
 import { haptic, tone } from '@/lib/haptics';
 import { todayKey } from '@/lib/dates';
 import { plural } from '@/lib/text';
-import { usableProviders } from '@/ai/router';
-import {
-  DAILY_COUNT,
-  EXTRA_PILES_PER_DAY,
-  dailyErrorMessage,
-  ensureDaily,
-  extraPilesLeft,
-  newDailyPile,
-  rotateDaily,
-  toggleDailySave,
-} from './daily';
+import { DAILY_COUNT, dailyErrorMessage, ensureDaily, rotateDaily, toggleDailySave } from './daily';
 import { requirePremium } from '@/features/premium/premium';
-import { usePremium } from '@/features/premium/premium';
 
 /** Encadré d'échec : la roue s'est arrêtée, on peut relancer ou actualiser la page. */
 function DailyError({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -108,13 +88,7 @@ export function DailyCards() {
   const online = useOnline();
   const set = useLiveQuery(() => db.daily.get(today), [today]);
   const [loading, setLoading] = useState(true);
-  /** Nouvelle pile en préparation (bouton « Nouvelles cartes »). */
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
-  const providers = useLiveQuery(() => db.providers.toArray(), []);
-  const premium = usePremium();
-  const hasAI = premium || usableProviders(providers ?? [], Date.now()).length > 0;
   const [flipped, setFlipped] = useState(false);
   const [exitDir, setExitDir] = useState<SwipeDir>('left');
   // Ordre local (optimiste) pour une rotation instantanée.
@@ -141,47 +115,8 @@ export function DailyCards() {
     if (set) setOrder(set.order);
   }, [set?.date, set?.source, itemsSig]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const left = extraPilesLeft(set);
-  const canRefresh = online && hasAI && left > 0 && !busy && !loading;
-
-  /** Bouton « Nouvelles cartes » : 10 phrases nouvelles qui remplacent la pile (45 s au plus). */
-  const refresh = async () => {
-    if (busy || loading) return;
-    if (!online) return toast('Hors connexion — il faut Internet pour de nouvelles cartes.');
-    if (!hasAI)
-      return toast('Active ton compte pour recevoir de nouvelles cartes chaque jour.', {
-        action: { label: 'Paramètres', run: () => navigate('/parametres#ia') },
-      });
-    if (left <= 0)
-      return toast(
-        `Limite atteinte : ${EXTRA_PILES_PER_DAY} nouvelles piles par jour. Reviens demain !`,
-      );
-    setBusy(true);
-    setError(null);
-    try {
-      await newDailyPile();
-      setOrder(null);
-      setFlipped(false);
-      haptic([6, 30, 6]);
-      const rest = left - 1;
-      toast(
-        rest > 0
-          ? `10 nouvelles cartes · encore ${plural(rest, 'pile', 'piles')} aujourd’hui`
-          : '10 nouvelles cartes · c’était la dernière pile du jour',
-        { tone: 'succes' },
-      );
-    } catch (e) {
-      setError(dailyErrorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   /** « Réessayer » : relance ce qui a échoué (cartes du matin ou nouvelle pile). */
-  const retry = () => {
-    if (set?.source === 'collection' && !set.items.some((i) => i.savedId)) prepare(true);
-    else void refresh();
-  };
+  const retry = () => prepare(true);
 
   const items = useMemo(() => {
     if (!set) return [];
@@ -308,7 +243,7 @@ export function DailyCards() {
             </p>
             <p className="mt-2 text-[14px] leading-relaxed text-muted">
               {online
-                ? 'Active ton compte pour recevoir de nouvelles cartes chaque jour.'
+                ? 'Les cartes du jour arrivent dans un instant. Reviens un peu plus tard.'
                 : 'Hors ligne : ajoute d’abord quelques cartes à ta collection.'}
             </p>
             <div className="mt-6 flex gap-2">
@@ -363,39 +298,7 @@ export function DailyCards() {
             <span className="text-success"> · {plural(savedCount, 'retenue', 'retenues')}</span>
           )}
         </span>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          aria-disabled={!canRefresh}
-          aria-busy={busy}
-          aria-label={
-            busy
-              ? 'Préparation de nouvelles cartes'
-              : `Nouvelles cartes (encore ${left} sur ${EXTRA_PILES_PER_DAY} aujourd’hui)`
-          }
-          title={
-            !online
-              ? 'Hors connexion'
-              : !hasAI
-                ? 'Activer mon compte'
-                : left <= 0
-                  ? 'Limite du jour atteinte'
-                  : `Encore ${left} sur ${EXTRA_PILES_PER_DAY} aujourd’hui`
-          }
-          className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${
-            canRefresh
-              ? 'bg-accent-soft text-accent hover:brightness-95 active:scale-95'
-              : busy
-                ? 'bg-accent-soft text-accent'
-                : 'cursor-not-allowed bg-ink/[0.05] text-muted/60'
-          }`}
-        >
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
-          <span className="hidden min-[380px]:inline">
-            {busy ? 'Préparation…' : 'Nouvelles cartes'}
-          </span>
-          <span className="min-[380px]:hidden">{busy ? '…' : 'Nouvelles'}</span>
-        </button>
+        <span />
         <span className="flex justify-end">
           {items.length > 1 && (
             <button
@@ -416,12 +319,7 @@ export function DailyCards() {
           <>Glisse pour passer · touche pour retourner · ✓ pour retenir</>
         )}
       </p>
-      {busy && (
-        <div className="mt-4 w-full max-w-[340px]">
-          <WaitBar expected={35} label="Préparation de nouvelles cartes" />
-        </div>
-      )}
-      {error && !busy && !loading && <DailyError message={error} onRetry={retry} />}
+      {error && !loading && <DailyError message={error} onRetry={retry} />}
     </div>
   );
 }

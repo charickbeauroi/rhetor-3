@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom';
 import { db } from '@/db/db';
 import { useSession } from './sessionStore';
 import { usePremium } from '@/features/premium/premium';
+import { QuotaChip } from '@/features/premium/QuotaPanel';
 
 /** Pastille du fournisseur IA actif (vert), en pause (ambre) ou aucun (rouge). */
 export function AIStatus({
@@ -30,6 +31,7 @@ export function AIStatus({
       >
         <span className="h-1.5 w-1.5 rounded-full bg-success" />
         {!compact && <span>IA Rhetor</span>}
+        <QuotaChip onColor={onColor} />
       </span>
     );
   if (!providers.length) return <>{empty}</>;

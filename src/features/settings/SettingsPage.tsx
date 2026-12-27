@@ -44,6 +44,8 @@ import { enableEncryption } from '@/lib/keyVault';
 import { KIND_CHOICE_LABEL, LEVEL_LABEL, LEVELS, plural } from '@/lib/text';
 import type { CardKind, ExamMode, ThemeMode } from '@/db/types';
 import { ReferralSection } from '@/features/premium/ReferralSection';
+import { QuotaPanel } from '@/features/premium/QuotaPanel';
+import { StorageInfo } from './StorageInfo';
 
 const EXAM_MODES: { value: ExamMode; label: string }[] = [
   { value: 'melange', label: 'Mélange' },
@@ -502,6 +504,7 @@ export function SettingsPage() {
         </Section>
 
         <Section id="ia" title="Fournisseurs IA">
+          <QuotaPanel />
           <ProvidersSection />
         </Section>
 
@@ -648,6 +651,7 @@ export function SettingsPage() {
         </Section>
 
         <Section id="donnees" title="Données">
+          <StorageInfo />
           <DataSection />
         </Section>
 

@@ -7,7 +7,7 @@ import { useAccess, useIsTeam } from '@/sync/access';
 import { APP_NAME } from '@/sync/app';
 import { MembersTab } from './MembersTab';
 import { StatsTab } from './StatsTab';
-import { SeriesTab } from './SeriesTab';
+import { DailyTab } from './SeriesTab';
 import { TeamTab } from './TeamTab';
 import { ContestTab } from './ContestTab';
 
@@ -21,7 +21,7 @@ export function AdminPage() {
   const online = useOnline();
   const tabs = (
     [
-      { value: 'series', label: 'Séries', ok: perms.series },
+      { value: 'series', label: 'Cartes du jour', ok: perms.series },
       { value: 'concours', label: 'Concours', ok: perms.series },
       { value: 'users', label: 'Utilisateurs', ok: perms.access || perms.stats },
       { value: 'stats', label: 'Statistiques', ok: perms.stats },
@@ -69,7 +69,7 @@ export function AdminPage() {
           options={tabs.map((t) => ({ value: t.value, label: t.label }))}
         />
       )}
-      {current === 'series' && <SeriesTab />}
+      {current === 'series' && <DailyTab />}
       {current === 'concours' && <ContestTab />}
       {current === 'users' && <MembersTab />}
       {current === 'stats' && <StatsTab />}

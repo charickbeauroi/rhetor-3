@@ -141,7 +141,7 @@ export function HomePage() {
           {greeting()}
           {settings.profile?.nickname ? `, ${settings.profile.nickname}` : ''}.
         </h1>
-        <p className="mt-1 text-[15px] text-muted">Tes nouvelles cartes</p>
+        <p className="mt-1 text-[15px] text-muted">Tes 10 cartes du jour</p>
       </motion.header>
 
       <FreeBanner />

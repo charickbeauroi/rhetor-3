@@ -24,6 +24,7 @@ import { cardsFromTermsPrompt } from './prompts/cardsFromTerms';
 import { kitBatchPrompt } from './prompts/kitBatch';
 import { sortFoldersPrompt } from './prompts/sortFolders';
 import { dedupe } from '@/lib/normalize';
+import { withAIPurpose } from './serverAI';
 
 export interface GenerateResult {
   cards: AICard[];
@@ -42,13 +43,15 @@ export async function generateCards(
 ): Promise<GenerateResult> {
   const { limits } = await getSettings();
   const known = [...(await db.cards.toArray()).map((c) => c.term), ...extraKnown];
-  const { data } = await askJSON(
-    {
-      ...generateCardsPrompt({ ...input, count: askedFor(input.count), known, limits }),
-      onText,
-      signal,
-    },
-    generateSchemaFor(limits),
+  const { data } = await withAIPurpose('cards', input.count, () =>
+    askJSON(
+      {
+        ...generateCardsPrompt({ ...input, count: askedFor(input.count), known, limits }),
+        onText,
+        signal,
+      },
+      generateSchemaFor(limits),
+    ),
   );
   // Avec une demande libre, l'IA peut mélanger mots et expressions si la demande l'exige.
   const allowedKinds = new Set<string>(
@@ -70,9 +73,8 @@ export async function completeCard(card: Card): Promise<Card> {
   const { limits } = await getSettings();
   const fields = missingFields(card, limits);
   if (fields.length === 0) return { ...card, pendingCompletion: false };
-  const { data } = await askJSON(
-    completeCardPrompt(card, fields, limits),
-    completeSchemaFor(limits),
+  const { data } = await withAIPurpose('cards', 1, () =>
+    askJSON(completeCardPrompt(card, fields, limits), completeSchemaFor(limits)),
   );
   const out: Card = { ...card };
   const want = new Set(fields);
@@ -99,7 +101,9 @@ export async function completeCard(card: Card): Promise<Card> {
 /** Relecture d'une fiche saisie à la main : orthographe du terme, retouches minimales, champs vides remplis. */
 export async function improveCard(card: Card): Promise<ImproveResponse> {
   const { limits } = await getSettings();
-  const { data } = await askJSON(improveCardPrompt(card, limits), improveSchemaFor(limits));
+  const { data } = await withAIPurpose('cards', 1, () =>
+    askJSON(improveCardPrompt(card, limits), improveSchemaFor(limits)),
+  );
   return data;
 }
 
@@ -110,9 +114,11 @@ export async function cardsFromTerms(
   onText?: (soFar: string) => void,
 ): Promise<TermItem[]> {
   const { limits } = await getSettings();
-  const { data } = await askJSON(
-    { ...cardsFromTermsPrompt({ terms, kind, limits }), onText },
-    termsBatchSchemaFor(limits, terms.length),
+  const { data } = await withAIPurpose('cards', terms.length, () =>
+    askJSON(
+      { ...cardsFromTermsPrompt({ terms, kind, limits }), onText },
+      termsBatchSchemaFor(limits, terms.length),
+    ),
   );
   return data.cards;
 }
@@ -164,6 +170,8 @@ export async function sortIntoFolders(
 
 /** Exercice « Utilise-le » : correction de la phrase de l'utilisateur. */
 export async function checkUseIt(card: Card, sentence: string): Promise<UseItResult> {
-  const { data } = await askJSON(exerciseItPrompt(card, sentence), useItSchema);
+  const { data } = await withAIPurpose('useit', 1, () =>
+    askJSON(exerciseItPrompt(card, sentence), useItSchema),
+  );
   return data;
 }

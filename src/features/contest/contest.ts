@@ -216,6 +216,15 @@ export const contestApi = {
     }>('pay/start', {}),
   referralMe: () => call<{ code: string; invited: number; rewarded: number }>('referral/me'),
   referralClaim: (code: string) => call<{ ok: boolean }>('referral/claim', { code }),
+  // Cartes du jour
+  daily: (app: AppId = THIS_APP) =>
+    call<{ day: string; cards: Record<string, unknown>[] }>(`daily?app=${app}`),
+  adminDaily: (app: AppId) => call<AdminDaily>(`admin/daily?app=${app}`),
+  dailyAdd: (app: AppId, cards: Record<string, unknown>[]) =>
+    call<{ added: number; skipped: string[] }>('admin/daily/add', { app, cards }),
+  dailyRemove: (app: AppId, ids: number[]) =>
+    call<{ removed: number }>('admin/daily/remove', { app, ids }),
+  dailyGenerate: (app: AppId) => call<{ added: number }>('admin/daily/generate', { app }),
   // Équipe
   adminExams: (app: AppId, from?: string, to?: string) =>
     call<AdminExams>(
@@ -328,4 +337,29 @@ export async function recordContestLocally(s: Summary): Promise<void> {
   } catch {
     /* enregistrement local impossible : sans gravité */
   }
+}
+
+export interface DailyQueueItem {
+  id: number;
+  card: Record<string, unknown> & { term?: string; definition?: string };
+  source: 'equipe' | 'ia';
+  addedAt: number;
+  addedBy: string;
+}
+
+export interface AdminDaily {
+  today: string;
+  sentToday: boolean;
+  count: number;
+  team: number;
+  daysLeft: number;
+  teamDaysLeft: number;
+  relay: boolean;
+  queue: DailyQueueItem[];
+  history: {
+    day: string;
+    team: number;
+    ia: number;
+    cards: (Record<string, unknown> & { term?: string; origin?: string })[];
+  }[];
 }

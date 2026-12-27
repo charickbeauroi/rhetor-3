@@ -4,11 +4,13 @@ import { newCard } from '@/db/defaults';
 import { bumpDaily, getSettings, saveCard } from '@/db/repo';
 import type { CardKind, DailyItem, DailySet } from '@/db/types';
 import { generateCards } from '@/ai/services';
-import { AIAborted, AllProvidersFailed, abortReason, usableProviders } from '@/ai/router';
+import { AIAborted, AllProvidersFailed, abortReason } from '@/ai/router';
 import { DAY, todayKey } from '@/lib/dates';
 import { normalizeTerm } from '@/lib/normalize';
 import { shuffle } from '@/lib/shuffle';
 import { uid } from '@/lib/id';
+import { contestApi } from '@/features/contest/contest';
+import { KINDS, LEVELS } from '@/lib/text';
 
 export const DAILY_COUNT = 10;
 /** Nouvelles piles autorisées par jour (bouton « Nouvelles cartes »), pour ménager le quota gratuit. */
@@ -53,9 +55,24 @@ export function dailyErrorMessage(e: unknown): string {
   return 'L’IA n’a pas pu préparer de nouvelles cartes.';
 }
 
-async function aiAvailable(): Promise<boolean> {
-  if (!navigator.onLine) return false;
-  return usableProviders(await db.providers.toArray(), Date.now()).length > 0;
+/** Les 10 cartes du jour, les mêmes pour tout le monde, envoyées par le serveur Rhetor. */
+async function fromServer(signal?: AbortSignal): Promise<DailyItem[]> {
+  const { cards } = await contestApi.daily();
+  if (signal?.aborted) return [];
+  const list = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  return cards
+    .filter((c) => typeof c.term === 'string' && typeof c.definition === 'string')
+    .map((c) => ({
+      key: uid(),
+      card: {
+        ...c,
+        kind: (KINDS as string[]).includes(String(c.kind)) ? c.kind : KINDS[0],
+        level: (LEVELS as string[]).includes(String(c.level)) ? c.level : LEVELS[0],
+        examples: list(c.examples),
+        distractors: list(c.distractors),
+      } as DailyItem['card'],
+    }));
 }
 
 /** 10 cartes de la collection, au hasard (mode hors ligne ou sans IA). */
@@ -108,19 +125,19 @@ export function ensureDaily(opts: { force?: boolean } = {}): Promise<DailyResult
     if (existing?.source === 'ia') return {};
     let error: string | undefined;
 
-    if (await aiAvailable()) {
+    if (navigator.onLine) {
       const triedRecently =
         !opts.force && existing?.aiTriedAt && Date.now() - existing.aiTriedAt < RETRY_AI_AFTER;
       // On ne remplace pas une pile hors ligne si l'utilisateur y a déjà coché des cartes.
       const touched = existing?.items.some((i) => i.savedId);
       if (!triedRecently && !touched) {
         try {
-          const items = await withDailyLimit((signal) => fromAI(signal));
+          const items = await withDailyLimit((signal) => fromServer(signal));
           if (items.length) {
             await put({ date: today, source: 'ia', items, extraPiles: existing?.extraPiles });
             return {};
           }
-          error = 'L’IA n’a pas proposé de mots nouveaux.';
+          error = 'Les cartes du jour ne sont pas encore prêtes.';
         } catch (e) {
           error = dailyErrorMessage(e); // repli sur la collection ci-dessous
         }

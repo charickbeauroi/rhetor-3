@@ -15,6 +15,7 @@ import { shuffle } from '@/lib/shuffle';
 import { uid } from '@/lib/id';
 import { todayKey } from '@/lib/dates';
 import { transcribe } from './transcribe';
+import { withAIPurpose } from '@/ai/serverAI';
 
 /** Durée maximale d'un enregistrement, en secondes. */
 export const MAX_SECONDS = 120;
@@ -186,7 +187,8 @@ async function scoredToday(): Promise<number> {
 
 /** Transcrit puis corrige un enregistrement ; enregistre la note, les points et la partie. */
 export async function analyze(rec: Recording): Promise<OralResult> {
-  const transcript = await transcribe(rec.audio);
+  // Une correction d'oral = une unité du quota « oral » (la note qui suit n'est pas recomptée).
+  const transcript = await withAIPurpose('oral', 1, () => transcribe(rec.audio));
   const { data } = await askJSON(
     gradePrompt(rec.mode, rec.words, transcript, rec.seconds),
     gradeSchema,

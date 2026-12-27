@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  BellRing,
   CalendarClock,
   ClipboardPaste,
   Download,
@@ -34,6 +35,7 @@ import { APP_NAME, STORAGE_PREFIX } from '@/sync/app';
 import { currentUser } from '@/sync/cloud';
 import { deleteSeries, listSeries, publishSeries, type SeriesInfo } from '@/sync/admin';
 import { errorText } from './members';
+import { contestApi, ContestError, THIS_APP, type AdminDaily } from '@/features/contest/contest';
 
 /* ───────────── Brouillon de série (gardé sur l'appareil) ───────────── */
 
@@ -684,6 +686,320 @@ export function SeriesTab() {
             <p className="mt-3 text-center text-[13px] text-muted">
               Touche la carte pour la retourner.
             </p>
+          </div>
+        )}
+      </Sheet>
+    </div>
+  );
+}
+
+/* ───────────── Cartes du jour : file d'attente, historique, IA en relais ───────────── */
+
+const shortDay = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+
+/** Contenu d'une carte, sans ce qui est propre à l'appareil (révisions, dossiers…). */
+function contentOf(c: Card): Record<string, unknown> {
+  const {
+    id: _id,
+    srs: _srs,
+    stats: _stats,
+    createdAt: _c,
+    updatedAt: _u,
+    favorite: _f,
+    tags: _t,
+    folderId: _fo,
+    pendingCompletion: _p,
+    builtin: _b,
+    source: _s,
+    ...rest
+  } = c as Card & { folderId?: string; builtin?: boolean; pendingCompletion?: boolean };
+  void [_id, _srs, _stats, _c, _u, _f, _t, _fo, _p, _b, _s];
+  return rest;
+}
+
+export function DailyTab() {
+  const draft = useDraft();
+  const [source, setSource] = useState<Source>('ia');
+  const [preview, setPreview] = useState<Card | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [data, setData] = useState<AdminDaily | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<'file' | 'historique'>('file');
+
+  const refresh = useCallback(async () => {
+    setError(null);
+    try {
+      setData(await contestApi.adminDaily(THIS_APP));
+    } catch (e) {
+      setError(e instanceof ContestError ? e.message : errorText(e));
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const launch = async () => {
+    if (!draft.cards.length) return toast('Ajoute d’abord des cartes.');
+    const ok = await confirmDialog({
+      title: 'Lancer ces cartes ?',
+      message: `${plural(draft.cards.length, 'carte', 'cartes')} rejoignent la file d’attente de ${APP_NAME} : 10 partent chaque jour, pour tout le monde, à la suite des cartes déjà prévues par l’équipe.`,
+      confirmLabel: 'Lancer',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const r = await contestApi.dailyAdd(THIS_APP, draft.cards.map(contentOf));
+      draft.set({ cards: [] });
+      toast(
+        `${plural(r.added, 'carte ajoutée', 'cartes ajoutées')} à la file${r.skipped.length ? ` · ${plural(r.skipped.length, 'déjà envoyée ou prévue', 'déjà envoyées ou prévues')} : ${r.skipped.slice(0, 5).join(', ')}` : ''}.`,
+        { tone: 'succes', duration: 6000 },
+      );
+      void refresh();
+    } catch (e) {
+      toast(e instanceof ContestError ? e.message : errorText(e), { tone: 'erreur' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeOne = async (id: number, term: string) => {
+    const ok = await confirmDialog({
+      title: `Retirer « ${term} » de la file ?`,
+      message: 'Elle ne sera pas envoyée. Le mot pourra revenir plus tard.',
+      confirmLabel: 'Retirer',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await contestApi.dailyRemove(THIS_APP, [id]);
+      void refresh();
+    } catch (e) {
+      toast(e instanceof ContestError ? e.message : errorText(e), { tone: 'erreur' });
+    }
+  };
+
+  const generate = async () => {
+    setBusy(true);
+    try {
+      const r = await contestApi.dailyGenerate(THIS_APP);
+      toast(
+        r.added
+          ? `L’IA a préparé ${plural(r.added, 'carte', 'cartes')}.`
+          : 'L’IA prépare déjà des cartes : réessaie dans une minute.',
+        { tone: r.added ? 'succes' : 'neutre' },
+      );
+      void refresh();
+    } catch (e) {
+      toast(e instanceof ContestError ? e.message : errorText(e), { tone: 'erreur' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const alert =
+    data &&
+    (data.team === 0
+      ? data.relay
+        ? 'La file de l’équipe est vide : l’IA a pris le relais pour les cartes du jour. Lance de nouvelles cartes quand tu veux.'
+        : 'La file de l’équipe est vide : l’IA prendra le relais. Lance des cartes pour garder la main.'
+      : data.teamDaysLeft <= 3
+        ? `Plus que ${plural(data.team, 'carte', 'cartes')} de l’équipe dans la file (${plural(Math.max(1, data.teamDaysLeft), 'jour', 'jours')}). Pense à en lancer d’autres.`
+        : null);
+
+  return (
+    <div className="space-y-5">
+      <section className="card-surface p-5 sm:p-6">
+        <h2 className="mb-1 text-[16px] font-semibold">Cartes du jour · {APP_NAME}</h2>
+        <p className="text-[13.5px] text-muted">
+          Chaque jour, 10 cartes partent pour tout le monde, dans l’ordre de la file : d’abord les
+          cartes de l’équipe, puis celles de l’IA quand la file de l’équipe est vide.
+        </p>
+        {error ? (
+          <p className="mt-4 rounded-2xl bg-ink/5 p-4 text-[14px]">{error}</p>
+        ) : !data ? (
+          <div className="mt-4 h-[72px] animate-pulse rounded-2xl bg-ink/5" />
+        ) : (
+          <>
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-2xl bg-ink/[0.04] p-3">
+                <div className="text-[22px] font-semibold tabular-nums">{data.count}</div>
+                <div className="text-[12px] text-muted">cartes en file</div>
+              </div>
+              <div className="rounded-2xl bg-ink/[0.04] p-3">
+                <div className="text-[22px] font-semibold tabular-nums">{data.team}</div>
+                <div className="text-[12px] text-muted">de l’équipe</div>
+              </div>
+              <div className="rounded-2xl bg-ink/[0.04] p-3">
+                <div className="text-[22px] font-semibold tabular-nums">{data.daysLeft}</div>
+                <div className="text-[12px] text-muted">jours d’avance</div>
+              </div>
+            </div>
+            {alert && (
+              <p className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-400/15 p-3 text-[13.5px]">
+                <BellRing size={16} className="mt-0.5 shrink-0 text-amber-600" /> {alert}
+              </p>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="card-surface p-5 sm:p-6">
+        <h2 className="mb-1 text-[16px] font-semibold">Ajouter des cartes</h2>
+        <p className="mb-4 text-[13.5px] text-muted">
+          Comme dans l’app : IA, fichier Excel, code d’une autre IA ou ta collection. Vérifie-les,
+          puis lance-les dans la file.
+        </p>
+        <Segmented
+          label="Source des cartes"
+          value={source}
+          onChange={setSource}
+          options={[
+            { value: 'ia', label: 'IA' },
+            { value: 'fichier', label: 'Fichier' },
+            { value: 'coller', label: 'Code' },
+            { value: 'collection', label: 'Collection' },
+          ]}
+        />
+        <div className="mt-4">
+          {source === 'ia' && <AISource />}
+          {source === 'fichier' && <FileSource />}
+          {source === 'coller' && <PasteSource />}
+          {source === 'collection' && <CollectionSource />}
+        </div>
+        {draft.cards.length > 0 && (
+          <>
+            <ul className="mt-4 divide-y divide-line/70">
+              {draft.cards.map((c) => (
+                <li key={c.id} className="flex items-center gap-2 py-2">
+                  <button
+                    className="min-w-0 flex-1 rounded-xl py-1 text-left"
+                    onClick={() => {
+                      setFlipped(false);
+                      setPreview(c);
+                    }}
+                  >
+                    <span className="term-font block truncate text-[16px] text-accent">
+                      {c.term}
+                    </span>
+                    <span className="line-clamp-1 text-[13.5px] text-muted">{c.definition}</span>
+                  </button>
+                  <button
+                    className="btn-icon h-9 w-9 shrink-0"
+                    onClick={() => draft.remove(c.id)}
+                    aria-label={`Retirer « ${c.term} »`}
+                  >
+                    <X size={17} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button
+              className="btn-primary mt-4 w-full sm:w-auto"
+              onClick={() => void launch()}
+              disabled={busy}
+            >
+              <Send size={17} /> Lancer {plural(draft.cards.length, 'carte', 'cartes')} dans la file
+            </button>
+          </>
+        )}
+      </section>
+
+      <section className="card-surface p-5 sm:p-6">
+        <div className="mb-3 flex items-center gap-2">
+          <div className="flex-1">
+            <Segmented
+              label="Vue"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'file', label: `File d’attente${data ? ` · ${data.count}` : ''}` },
+                { value: 'historique', label: 'Historique' },
+              ]}
+            />
+          </div>
+          <button
+            className="btn-soft shrink-0 px-3 text-[13px]"
+            onClick={() => void generate()}
+            disabled={busy}
+            title="Demander à l’IA de préparer 10 cartes de plus"
+          >
+            <Sparkles size={15} /> +10 par l’IA
+          </button>
+        </div>
+        {!data ? null : view === 'file' ? (
+          data.queue.length === 0 ? (
+            <p className="text-[14px] text-muted">
+              File vide : l’IA préparera les prochaines cartes automatiquement.
+            </p>
+          ) : (
+            <ol className="divide-y divide-line/70">
+              {data.queue.map((q, i) => (
+                <li key={q.id} className="flex items-center gap-3 py-2.5">
+                  <span className="w-14 shrink-0 text-[12px] tabular-nums text-muted">
+                    {i % 10 === 0 ? `Jour ${Math.floor(i / 10) + 1}` : ''}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="term-font block truncate text-[15.5px] text-accent">
+                      {String(q.card.term ?? '')}
+                    </span>
+                    <span className="line-clamp-1 text-[13px] text-muted">
+                      {String(q.card.definition ?? '')}
+                    </span>
+                  </span>
+                  <span
+                    className={`chip shrink-0 text-[12px] ${q.source === 'equipe' ? 'chip-on' : ''}`}
+                  >
+                    {q.source === 'equipe' ? 'Équipe' : 'IA'}
+                  </span>
+                  <button
+                    className="btn-icon h-9 w-9 shrink-0"
+                    onClick={() => void removeOne(q.id, String(q.card.term ?? ''))}
+                    aria-label={`Retirer « ${String(q.card.term ?? '')} » de la file`}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )
+        ) : data.history.length === 0 ? (
+          <p className="text-[14px] text-muted">Aucune carte du jour envoyée pour l’instant.</p>
+        ) : (
+          <ul className="divide-y divide-line/70">
+            {data.history.map((h) => (
+              <li key={h.day} className="py-3">
+                <div className="flex items-center gap-2 text-[14px]">
+                  <span className="font-medium capitalize">{shortDay(h.day)}</span>
+                  <span className="text-muted">
+                    · {h.team ? `${h.team} équipe` : ''}
+                    {h.team && h.ia ? ' + ' : ''}
+                    {h.ia ? `${h.ia} IA` : ''}
+                  </span>
+                </div>
+                <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">
+                  {h.cards.map((c) => String(c.term ?? '')).join(' · ')}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Sheet open={!!preview} onClose={() => setPreview(null)} title="Aperçu">
+        {preview && (
+          <div className="py-2">
+            <Card3D
+              card={preview}
+              flipped={flipped}
+              onFlip={setFlipped}
+              className="mx-auto aspect-[3/4] w-full max-w-[340px]"
+            />
           </div>
         )}
       </Sheet>
