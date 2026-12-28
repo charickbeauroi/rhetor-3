@@ -15,6 +15,7 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useOnline, spring } from './hooks';
 import { Logo } from '@/components/Logo';
+import { INTRO } from '@/lib/intro';
 import { useBackgroundTasks } from './background';
 import { isAddPath, lastAddTab } from '@/features/add/AddTabs';
 import { AIStatus } from './AIStatus';
@@ -88,7 +89,7 @@ function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line/70 bg-surface/50 px-4 py-6 lg:flex">
       <div className="mb-7 px-3">
-        <Logo className="h-11" />
+        <Logo className="h-11" draw={INTRO} shine />
         <div className="-ml-2.5 mt-2 flex flex-wrap items-center gap-1">
           <AIStatus />
           <OfflineBadge />
@@ -211,7 +212,7 @@ function MobileHeader() {
     <header className="header-glass pt-safe sticky top-0 z-30 rounded-b-[22px] text-white lg:hidden">
       <div className="flex h-14 items-center gap-2 px-4">
         <NavLink to="/" className="flex items-center gap-2.5" aria-label="Accueil">
-          <Logo tone="white" className="h-9" />
+          <Logo tone="white" className="h-9" draw={INTRO} shine />
         </NavLink>
         <div className="ml-auto flex items-center gap-0.5">
           <OfflineBadge onColor />

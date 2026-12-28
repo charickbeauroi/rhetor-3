@@ -8,9 +8,7 @@ import {
   Gamepad2,
   Mic,
   PenTool,
-  Sparkles,
   Timer,
-  Trophy,
   X,
   Zap,
 } from 'lucide-react';
@@ -22,6 +20,8 @@ import { bumpDaily } from '@/db/repo';
 import type { Card, ExamMode, GameContent, GameMode } from '@/db/types';
 import { confirmDialog } from '@/components/Confirm';
 import { Confetti } from '@/components/Confetti';
+import { RollingNumber } from '@/components/RollingNumber';
+import { Seal } from '@/components/Seal';
 import { useCardMenu } from '@/features/cardmenu/store';
 import { useLongPress } from '@/features/cardmenu/useLongPress';
 import { ShareButtons } from '@/features/share/ShareButtons';
@@ -513,16 +513,12 @@ export function GamePage() {
         className="mx-auto max-w-lg py-6 text-center"
       >
         <Confetti fire={exam && rate >= 80} />
-        <div
-          className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl ${rate === 100 && exam ? 'bg-[#f2c14e]/20 text-[#b8860b]' : 'bg-accent-soft text-accent'}`}
-        >
-          {rate === 100 ? <Sparkles size={28} /> : <Trophy size={28} />}
-        </div>
+        <Seal color={rate === 100 && exam ? '#c9a227' : undefined} />
         <div className="text-[13px] font-medium uppercase tracking-[0.1em] text-muted">
           {exam ? 'Entraînement chronométré' : 'Entraînement'}
         </div>
         <div className="term-font mt-1 text-[56px] font-medium leading-none tabular-nums text-accent">
-          {rate} %
+          <RollingNumber value={rate} suffix=" %" />
         </div>
         <p className="mt-3 text-[16px] font-medium">
           {exam ? headline : `${good} bonnes réponses sur ${total}`}

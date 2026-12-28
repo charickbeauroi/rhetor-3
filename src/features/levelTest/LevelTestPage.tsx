@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, ChevronLeft, LineChart, Sparkles, X } from 'lucide-react';
+import { Check, ChevronLeft, LineChart, X } from 'lucide-react';
 import { db } from '@/db/db';
 import { Confetti } from '@/components/Confetti';
+import { RollingNumber } from '@/components/RollingNumber';
+import { Seal } from '@/components/Seal';
 import { haptic, tone } from '@/lib/haptics';
 import { buildGame, type Question } from '@/features/game/buildQuestions';
 import {
@@ -173,14 +175,12 @@ export function LevelTestPage() {
     return (
       <div className="mx-auto max-w-lg py-4 text-center">
         <Confetti fire={diff !== null && diff > 0} />
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-          <Sparkles size={28} />
-        </span>
+        <Seal />
         <p className="mt-4 text-[13px] font-medium uppercase tracking-[0.1em] text-muted">
           Test de niveau · {monthLabel(done.date)}
         </p>
         <p className="term-font mt-1 text-[56px] font-medium leading-none text-accent">
-          {done.mastered}
+          <RollingNumber value={done.mastered} />
         </p>
         <p className="mt-1 text-[15px] text-muted">mots maîtrisés (estimation)</p>
         <p className="mt-4 text-[17px] font-semibold">

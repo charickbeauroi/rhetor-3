@@ -34,12 +34,12 @@ function Shell({ step, children }: { step: Step; children: React.ReactNode }) {
       <div className="header-glass pt-safe rounded-b-[28px] px-6 pb-8 text-white">
         {step === 'bienvenue' ? (
           <div className="mx-auto flex max-w-md flex-col items-center pt-8">
-            <Logo variant="stacked" tone="white" tagline className="h-40" />
+            <Logo variant="stacked" tone="white" tagline className="h-40" draw shine />
             <p className="mt-3 text-center text-[15px] font-medium text-white/90">{PURPOSE}</p>
           </div>
         ) : (
           <div className="mx-auto flex max-w-md items-center pt-6">
-            <Logo tone="white" className="h-11" />
+            <Logo tone="white" className="h-11" shine />
           </div>
         )}
         <div className="mx-auto mt-6 flex max-w-md gap-1.5" aria-hidden>

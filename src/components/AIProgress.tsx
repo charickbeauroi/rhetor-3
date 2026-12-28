@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { InkNib } from './InkNib';
 
 /**
  * Progression réelle d'une génération IA : la réponse arrive au fil de l'eau et l'on compte
@@ -86,29 +87,32 @@ export function ProgressBar({
 }) {
   return (
     <div
-      className="w-full"
+      className="flex w-full items-center gap-3"
       role="progressbar"
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
-        <span className="min-w-0 font-medium leading-snug text-ink">{label}</span>
-        <span className="shrink-0 tabular-nums text-muted">{pct} %</span>
+      <InkNib pct={pct} className="h-11" />
+      <div className="min-w-0 flex-1">
+        <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
+          <span className="min-w-0 font-medium leading-snug text-ink">{label}</span>
+          <span className="shrink-0 tabular-nums text-muted">{pct} %</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-ink/[0.07]">
+          <motion.div
+            className="h-full rounded-full bg-accent"
+            initial={false}
+            animate={{ width: `${pct}%` }}
+            transition={{ type: 'spring', stiffness: 120, damping: 24 }}
+          />
+        </div>
+        {detail && (
+          <p className="mt-1.5 text-[12.5px] text-muted" aria-live="polite">
+            {detail}
+          </p>
+        )}
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-ink/[0.07]">
-        <motion.div
-          className="h-full rounded-full bg-accent"
-          initial={false}
-          animate={{ width: `${pct}%` }}
-          transition={{ type: 'spring', stiffness: 120, damping: 24 }}
-        />
-      </div>
-      {detail && (
-        <p className="mt-1.5 text-[12.5px] text-muted" aria-live="polite">
-          {detail}
-        </p>
-      )}
     </div>
   );
 }

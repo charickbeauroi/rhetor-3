@@ -83,7 +83,7 @@ export function CardStack<T>({
   const visible = items.slice(0, 3);
   return (
     <div className="relative mx-auto mt-8 aspect-[3/4] w-full max-w-[300px] sm:max-w-[340px]">
-      <AnimatePresence initial={false} custom={exitDir}>
+      <AnimatePresence custom={exitDir}>
         {visible
           .map((item, i) => {
             const isTop = i === 0;
@@ -91,9 +91,17 @@ export function CardStack<T>({
               <motion.div
                 key={getKey(item)}
                 className="absolute inset-0"
-                style={{ zIndex: 10 - i, transformOrigin: '50% 100%' }}
-                initial={{ scale: 0.86, y: 40, opacity: 0 }}
-                animate={{ scale: 1 - i * 0.05, y: i * -30, opacity: i > 2 ? 0 : 1 - i * 0.12 }}
+                style={{ zIndex: 10 - i, transformOrigin: '50% 100%', transformPerspective: 900 }}
+                // La carte se pose : elle sort du flou, légèrement inclinée, puis se pose avec un ressort.
+                initial={{ scale: 0.9, y: 46, rotateX: 26, opacity: 0, filter: 'blur(8px)' }}
+                animate={{
+                  scale: 1 - i * 0.05,
+                  y: i * -30,
+                  rotateX: 0,
+                  opacity: i > 2 ? 0 : 1 - i * 0.12,
+                  filter: 'blur(0px)',
+                  transitionEnd: { filter: 'none' },
+                }}
                 variants={{
                   out: (dir: SwipeDir) =>
                     reduce
@@ -107,7 +115,13 @@ export function CardStack<T>({
                 }}
                 custom={exitDir}
                 exit="out"
-                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 260,
+                  damping: 22,
+                  filter: { duration: 0.5, ease: 'easeOut' },
+                  opacity: { duration: 0.4 },
+                }}
                 aria-hidden={!isTop}
               >
                 {isTop ? (

@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from '@/app/hooks';
 
-/** Pluie de confettis aux couleurs de la palette (canvas léger, ~2,5 s). */
+const LETTERS = 'éàèùçâêôœ«»?!AaRrÉ';
+
+/** Pluie de lettres pour célébrer : accents et guillemets tombent au lieu de confettis (~3 s). */
 export function Confetti({ fire }: { fire: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduce = useReducedMotion();
@@ -14,38 +16,39 @@ export function Confetti({ fire }: { fire: boolean }) {
     const W = (cv.width = innerWidth * dpr);
     const H = (cv.height = innerHeight * dpr);
     const css = getComputedStyle(document.documentElement);
-    const rgb = (v: string, fb: string) => {
-      const t = css.getPropertyValue(v).trim();
-      return t ? `rgb(${t.split(/\s+/).join(',')})` : fb;
-    };
-    const colors = [rgb('--accent', '#6d5bd0'), '#f2c14e', '#7fc8ae', '#e89cb8', '#8db9e6'];
-    const parts = Array.from({ length: 140 }, () => ({
-      x: W / 2 + (Math.random() - 0.5) * W * 0.3,
-      y: H * 0.35,
-      vx: (Math.random() - 0.5) * 18 * dpr,
-      vy: (-Math.random() * 16 - 6) * dpr,
-      r: (4 + Math.random() * 5) * dpr,
-      a: Math.random() * Math.PI,
-      va: (Math.random() - 0.5) * 0.4,
+    const accent = css.getPropertyValue('--accent').trim().split(/\s+/).join(',') || '109,91,208';
+    const colors = [`rgb(${accent})`, `rgba(${accent},0.55)`, '#f2c14e', `rgba(${accent},0.8)`];
+    const count = Math.round(Math.min(90, 40 + innerWidth / 14));
+    const parts = Array.from({ length: count }, (_, i) => ({
+      x: Math.random() * W,
+      y: -20 * dpr - Math.random() * H * 0.45,
+      vy: (2 + Math.random() * 2.5) * dpr,
+      sway: Math.random() * Math.PI * 2,
+      size: (16 + Math.random() * 18) * dpr,
+      a: (Math.random() - 0.5) * 0.6,
+      va: (Math.random() - 0.5) * 0.06,
+      ch: LETTERS[i % LETTERS.length],
       c: colors[Math.floor(Math.random() * colors.length)],
     }));
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     const start = performance.now();
     let raf = 0;
     const tick = (t: number) => {
-      const k = (t - start) / 2600;
+      const k = (t - start) / 3200;
       ctx.clearRect(0, 0, W, H);
       for (const p of parts) {
-        p.vy += 0.45 * dpr;
-        p.vx *= 0.985;
-        p.x += p.vx;
+        p.vy += 0.06 * dpr;
         p.y += p.vy;
+        p.sway += 0.03;
         p.a += p.va;
         ctx.save();
-        ctx.globalAlpha = Math.max(0, 1 - k * k);
-        ctx.translate(p.x, p.y);
+        ctx.globalAlpha = Math.max(0, 1 - Math.pow(Math.max(0, k - 0.55) / 0.45, 2));
+        ctx.translate(p.x + Math.sin(p.sway) * 14 * dpr, p.y);
         ctx.rotate(p.a);
         ctx.fillStyle = p.c;
-        ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        ctx.font = `600 ${p.size}px Fraunces, 'Playfair Display', Georgia, serif`;
+        ctx.fillText(p.ch, 0, 0);
         ctx.restore();
       }
       if (k < 1) raf = requestAnimationFrame(tick);

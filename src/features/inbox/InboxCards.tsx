@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, Loader2, Mail } from 'lucide-react';
+import { ChevronRight, Mail } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '@/db/db';
 import type { Card } from '@/db/types';
 import { Card3D, CardBackDesign } from '@/components/Card3D';
 import { CardStack, type SwipeDir } from '@/components/CardStack';
 import { Logo } from '@/components/Logo';
+import { InkNib } from '@/components/InkNib';
 import { useOnline } from '@/app/hooks';
 import { toast } from '@/app/toastStore';
 import { haptic, tone } from '@/lib/haptics';
@@ -91,7 +92,7 @@ export function InboxCards() {
         front={
           <div className="flex h-full flex-col items-center justify-center p-8 text-center">
             {loading ? (
-              <Loader2 size={28} className="animate-spin text-accent" />
+              <InkNib className="h-14" />
             ) : (
               <Logo variant="mark" className="h-16" title="" />
             )}

@@ -1,5 +1,6 @@
 import { Loader2, LogOut, MessageCircle, RefreshCw, WifiOff } from 'lucide-react';
 import { Logo, PURPOSE } from '@/components/Logo';
+import { InkNib } from '@/components/InkNib';
 import { GoogleButton } from '@/components/GoogleButton';
 import { useOnline } from './hooks';
 import { APP_NAME, WHATSAPP } from '@/sync/app';
@@ -24,7 +25,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-full flex-col bg-bg">
       <div className="header-glass pt-safe rounded-b-[28px] px-6 pb-8 text-white">
         <div className="mx-auto flex max-w-md flex-col items-center pt-8">
-          <Logo variant="stacked" tone="white" tagline className="h-40" />
+          <Logo variant="stacked" tone="white" tagline className="h-40" draw shine />
           <p className="mt-3 text-center text-[15px] font-medium text-white/90">{PURPOSE}</p>
         </div>
       </div>
@@ -46,7 +47,7 @@ export function AccessGate() {
   if (!ready)
     return (
       <Shell>
-        <Loader2 className="mx-auto animate-spin text-accent" />
+        <InkNib className="mx-auto h-12" />
       </Shell>
     );
 

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 /*
  * Logo Rhetor III : la plume et le mot « Rhetor » suivi de « III » en exposant, tracés repris du fichier Illustrator (Logos Rhetor.svg).
@@ -32,8 +32,22 @@ export const BRAND_ROSE = '#ad4569';
 
 type Tone = 'color' | 'white';
 
-function Nib({ tone, x = 0, y = 0 }: { tone: Tone; x?: number; y?: number }) {
+interface Anim {
+  /** L’encre trace le logo (contour, remplissage, puis le mot lettre après lettre). */
+  draw?: boolean;
+  /** Reflet de métal poli qui glisse sur la plume toutes les 7 s. */
+  shine?: boolean;
+}
+
+function Nib({
+  tone,
+  x = 0,
+  y = 0,
+  draw = false,
+  shine = false,
+}: { tone: Tone; x?: number; y?: number } & Anim) {
   const id = useId().replace(/:/g, '');
+  const fill = tone === 'color' ? `url(#n${id})` : '#fff';
   return (
     <g transform={`translate(${x} ${y})`}>
       {tone === 'color' && (
@@ -51,24 +65,81 @@ function Nib({ tone, x = 0, y = 0 }: { tone: Tone; x?: number; y?: number }) {
           </linearGradient>
         </defs>
       )}
-      <path d={NIB} fill={tone === 'color' ? `url(#n${id})` : '#fff'} />
+      <path
+        d={NIB}
+        fill={fill}
+        {...(draw ? { pathLength: 1, className: 'lg-draw', stroke: fill } : {})}
+      />
       <path
         d={NIB_SHINE}
         fill={tone === 'color' ? '#fff' : '#ad4569'}
+        {...(draw ? { pathLength: 1, className: 'lg-draw' } : {})}
         opacity={tone === 'color' ? 0.14 : 0.12}
       />
+      {shine && (
+        <>
+          <defs>
+            <clipPath id={`c${id}`}>
+              <path d={NIB} />
+            </clipPath>
+            <linearGradient id={`s${id}`} x1="0" x2="1">
+              <stop offset="0" stopColor={tone === 'color' ? '#fff' : '#ad4569'} stopOpacity="0" />
+              <stop
+                offset="0.5"
+                stopColor={tone === 'color' ? '#fff' : '#ad4569'}
+                stopOpacity={tone === 'color' ? 0.75 : 0.4}
+              />
+              <stop offset="1" stopColor={tone === 'color' ? '#fff' : '#ad4569'} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <g clipPath={`url(#c${id})`}>
+            <g transform="skewX(-20)">
+              <rect
+                className="lg-shine"
+                x="55"
+                y="40"
+                width="16"
+                height="110"
+                fill={`url(#s${id})`}
+              />
+            </g>
+          </g>
+        </>
+      )}
     </g>
   );
 }
 
-function Word({ x = 0, y = 0, tone = 'color' }: { x?: number; y?: number; tone?: Tone }) {
+function Word({
+  x = 0,
+  y = 0,
+  tone = 'color',
+  draw = false,
+}: {
+  x?: number;
+  y?: number;
+  tone?: Tone;
+  draw?: boolean;
+}) {
   return (
     <g transform={`translate(${x} ${y})`} fill="currentColor">
       {WORD.map((d, i) => (
-        <path key={i} d={d} />
+        <path
+          key={i}
+          d={d}
+          {...(draw
+            ? {
+                pathLength: 1,
+                className: 'lg-draw',
+                stroke: 'currentColor',
+                style: { '--d': `${0.25 + i * 0.13}s` } as CSSProperties,
+              }
+            : {})}
+        />
       ))}
       {/* « I » en exposant, comme une puissance, en lavande (blanc sur fond coloré). */}
       <text
+        className={draw ? 'lg-sup' : undefined}
         x="304.5"
         y="96"
         fontFamily="Fraunces, 'Playfair Display', Georgia, serif"
@@ -91,6 +162,8 @@ interface Props {
   tagline?: boolean;
   className?: string;
   title?: string;
+  draw?: boolean;
+  shine?: boolean;
 }
 
 export function Logo({
@@ -98,6 +171,8 @@ export function Logo({
   tone = 'color',
   tagline = false,
   className = 'h-8',
+  draw = false,
+  shine = false,
   title = 'Rhetor III',
 }: Props) {
   const wordColor = tone === 'white' ? 'text-white' : 'text-[#201b33] dark:text-[#efeaff]';
@@ -105,7 +180,7 @@ export function Logo({
   if (variant === 'mark')
     return (
       <svg viewBox="52 52 51 86" className={className} role="img" aria-label={title}>
-        <Nib tone={tone} />
+        <Nib tone={tone} draw={draw} shine={shine} />
       </svg>
     );
   if (variant === 'stacked') {
@@ -118,8 +193,8 @@ export function Logo({
         role="img"
         aria-label={title}
       >
-        <Nib tone={tone} x={145.1} y={0} />
-        <Word y={63} tone={tone} />
+        <Nib tone={tone} draw={draw} shine={shine} x={145.1} y={0} />
+        <Word y={63} tone={tone} draw={draw} />
         {tagline && (
           <text
             x="208.9"
@@ -142,8 +217,8 @@ export function Logo({
       role="img"
       aria-label={title}
     >
-      <Nib tone={tone} />
-      <Word tone={tone} />
+      <Nib tone={tone} draw={draw} shine={shine} />
+      <Word tone={tone} draw={draw} />
       {tagline && (
         <text
           x="209"

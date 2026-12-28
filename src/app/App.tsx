@@ -21,6 +21,9 @@ import { AccessGate, useAccessAllowed } from './AccessGate';
 
 export function App() {
   const reduce = useReducedMotion();
+  useEffect(() => {
+    document.documentElement.classList.toggle('reduce-motion', reduce);
+  }, [reduce]);
   const allowed = useAccessAllowed();
   const settings = useLiveQuery(() => db.settings.get('main'), []);
   useSync();

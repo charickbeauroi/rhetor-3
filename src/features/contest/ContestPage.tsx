@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useOnline, useReducedMotion } from '@/app/hooks';
 import { Confetti } from '@/components/Confetti';
+import { RollingNumber } from '@/components/RollingNumber';
+import { Seal } from '@/components/Seal';
 import { Segmented } from '@/components/Segmented';
 import { WaitBar } from '@/components/WaitBar';
 import { haptic, tone } from '@/lib/haptics';
@@ -746,27 +748,6 @@ function ExamRun({ me, onExit }: { me: Me; onExit: () => void }) {
   );
 }
 
-function CountUp({ to }: { to: number }) {
-  const reduce = useReducedMotion();
-  const [v, setV] = useState(reduce ? to : 0);
-  useEffect(() => {
-    if (reduce) {
-      setV(to);
-      return;
-    }
-    const start = performance.now();
-    let raf = 0;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - start) / 1200);
-      setV(Math.round(to * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [to, reduce]);
-  return <>{pts(v)}</>;
-}
-
 function ExamResult({
   summary,
   rank,
@@ -787,20 +768,12 @@ function ExamResult({
       className="mx-auto max-w-lg py-6 text-center"
     >
       <Confetti fire={great || (rank !== null && rank <= 3)} />
-      <div
-        className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl"
-        style={{
-          background: rank && rank <= 3 ? `${MEDAL[rank - 1]}33` : 'rgb(var(--accent) / 0.12)',
-          color: rank && rank <= 3 ? MEDAL[rank - 1] : 'rgb(var(--accent))',
-        }}
-      >
-        <Trophy size={30} />
-      </div>
+      <Seal color={rank && rank <= 3 ? MEDAL[rank - 1] : undefined} />
       <div className="text-[13px] font-medium uppercase tracking-[0.1em] text-muted">
         Concours mondial · {SCOPE_LABEL[THIS_APP]}
       </div>
       <div className="term-font mt-1 text-[56px] font-medium leading-none tabular-nums text-accent">
-        <CountUp to={summary.score} />
+        <RollingNumber value={summary.score} />
       </div>
       <p className="mt-1 text-[14px] text-muted">points</p>
       {rank !== null && (
@@ -1109,7 +1082,7 @@ function Palmares({ me, onRename }: { me: Me; onRename: () => void }) {
       {p.history.length > 0 && (
         <section aria-label="Historique">
           <h2 className="mb-2 text-[17px] font-semibold">Mes derniers examens</h2>
-          <ul className="card-surface divide-y divide-line overflow-hidden">
+          <ul className="cascade card-surface divide-y divide-line overflow-hidden">
             {p.history.slice(0, 20).map((h) => (
               <li
                 key={`${h.day}-${h.app}`}

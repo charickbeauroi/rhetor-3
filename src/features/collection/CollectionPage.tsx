@@ -859,8 +859,8 @@ export function CollectionPage() {
                   <ul
                     className={`${
                       view === 'grid'
-                        ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3'
-                        : 'divide-y divide-line rounded-3xl bg-surface shadow-soft'
+                        ? 'cascade grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3'
+                        : 'cascade divide-y divide-line rounded-3xl bg-surface shadow-soft'
                     }`}
                   >
                     {g.cards.map((c) => (
