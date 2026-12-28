@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ChevronRight, Globe2 } from 'lucide-react';
+import { ChevronRight, Trophy } from 'lucide-react';
 import { useReducedMotion } from '@/app/hooks';
 import { pts, readLocal, untilNextDay, type LocalContest } from './contest';
 
-/** Accès au concours mondial (Accueil et Jouer) : à faire, ou résultat du jour. */
+/** Accès au concours général (Accueil et Jouer) : à faire, ou résultat du jour. */
 export function ContestCard() {
   const reduce = useReducedMotion();
   const [local, setLocal] = useState<LocalContest | null>(() => readLocal());
@@ -37,11 +37,11 @@ export function ContestCard() {
         animate={reduce || done ? undefined : { rotate: [0, -8, 8, 0] }}
         transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 2 }}
       >
-        <Globe2 size={24} />
+        <Trophy size={24} />
       </motion.span>
       <span className="relative flex-1">
         <span className="block text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f6d67a]">
-          Concours mondial
+          Concours général
         </span>
         <span className="block text-[16px] font-semibold">
           {done

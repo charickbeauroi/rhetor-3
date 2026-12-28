@@ -8,7 +8,6 @@ import {
   Clock,
   Flag,
   Flame,
-  Globe2,
   Medal,
   Pencil,
   RefreshCw,
@@ -112,7 +111,7 @@ export function ContestPage() {
           <ChevronLeft size={16} /> Jouer
         </Link>
         <h1 className="section-title flex items-center gap-2">
-          <Globe2 size={26} className="text-accent" /> Concours mondial
+          <Trophy size={26} className="text-accent" /> Concours général
         </h1>
         <p className="mt-1 text-[15px] text-muted">
           Chaque jour, le même examen pour tout le monde. Classement à minuit, heure du Bénin.
@@ -331,7 +330,7 @@ function ExamHome({ me, onStart, onBoard }: { me: Me; onStart: () => void; onBoa
               {r.count} questions · {r.timeMs / 1000} secondes chacune
             </p>
             <ul className="mt-3 space-y-1.5 text-[14.5px] text-white/90">
-              <li>• Le même examen pour tous les joueurs du monde.</li>
+              <li>• Le même examen pour tous les joueurs.</li>
               <li>
                 • {r.basePoints} points par bonne réponse, jusqu’à +{r.speedPoints} si tu es rapide.
               </li>
@@ -770,7 +769,7 @@ function ExamResult({
       <Confetti fire={great || (rank !== null && rank <= 3)} />
       <Seal color={rank && rank <= 3 ? MEDAL[rank - 1] : undefined} />
       <div className="text-[13px] font-medium uppercase tracking-[0.1em] text-muted">
-        Concours mondial · {SCOPE_LABEL[THIS_APP]}
+        Concours général · {SCOPE_LABEL[THIS_APP]}
       </div>
       <div className="term-font mt-1 text-[56px] font-medium leading-none tabular-nums text-accent">
         <RollingNumber value={summary.score} />

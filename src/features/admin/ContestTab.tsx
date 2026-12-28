@@ -31,7 +31,7 @@ const frDay = (day: string) =>
   });
 const blank = (): ExamQuestion => ({ q: '', choices: ['', '', '', ''], answer: 0, why: '' });
 
-/** Espace équipe : calendrier des examens mondiaux, écriture, relecture, signalements. */
+/** Espace équipe : calendrier des examens du concours général, écriture, relecture, signalements. */
 export function ContestTab() {
   const [app, setApp] = useState<AppId>(THIS_APP);
   const [data, setData] = useState<AdminExams | null>(null);

@@ -539,7 +539,7 @@ export async function renderCardImage(
   return toBlob(c);
 }
 
-/* ───────────── Concours mondial ───────────── */
+/* ───────────── Concours général ───────────── */
 
 const MEDALS = ['#e9b730', '#aeb7c4', '#c98a55'];
 
@@ -560,7 +560,7 @@ export async function renderContestImage(
   f1Frame(ctx, px, py, pw, ph, t.accent);
   const cx = W / 2;
   let y = py + (story ? 150 : 110);
-  text(ctx, 'CONCOURS MONDIAL', cx, y, `700 26px ${SANS}`, t.accent);
+  text(ctx, 'CONCOURS GÉNÉRAL', cx, y, `700 26px ${SANS}`, t.accent);
   y += 44;
   text(ctx, frDate(), cx, y, `400 28px ${SANS}`, MUTED);
   y += story ? 250 : 190;

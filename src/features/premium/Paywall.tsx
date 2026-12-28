@@ -5,7 +5,7 @@ import {
   BookOpenCheck,
   Check,
   Crown,
-  Globe2,
+  Trophy,
   Loader2,
   Lock,
   MessageCircle,
@@ -28,7 +28,7 @@ const PERKS: { icon: typeof Sparkles; text: string }[] = [
     text: 'Crée tes propres cartes : avec l’IA, à la main, depuis Excel ou une vidéo YouTube',
   },
   { icon: BookOpenCheck, text: 'Reçois les séries de cartes préparées par l’équipe Rhetor' },
-  { icon: Globe2, text: 'Concours mondial tous les jours, au lieu d’une fois par semaine' },
+  { icon: Trophy, text: 'Concours général tous les jours, au lieu d’une fois par semaine' },
   {
     icon: Sparkles,
     text:

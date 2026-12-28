@@ -142,7 +142,7 @@ export function PracticeNudge() {
     list.push({
       key: 'concours',
       icon: Globe2,
-      label: 'Examen du jour (concours mondial)',
+      label: 'Examen du jour (concours général)',
       done: t.contest || t.exam,
       to: '/concours',
     });

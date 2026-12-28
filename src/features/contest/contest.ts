@@ -6,7 +6,7 @@ import { uid } from '@/lib/id';
 import { APP_ID, STORAGE_PREFIX } from '@/sync/app';
 
 /**
- * Concours mondial : un examen par jour et par app, le même pour tout le monde,
+ * Concours général : un examen par jour et par app, le même pour tout le monde,
  * corrigé par le serveur Rhetor (les réponses n'arrivent qu'après chaque question).
  */
 const BASE = (

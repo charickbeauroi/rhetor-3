@@ -364,7 +364,7 @@ export function GamePage() {
       const outcome: Outcome = opt === null ? 'timeout' : opt === q.answer ? 'win' : 'lose';
       const correct = outcome === 'win';
       const newStreak = correct ? streak + 1 : 0;
-      const pts = 0; // Les points du jour viennent du concours mondial.
+      const pts = 0; // Les points du jour viennent du concours général.
       setAnswers((a) => {
         const n = a.slice();
         n[idx] = { q, chosen: opt, outcome, points: pts };
@@ -745,7 +745,7 @@ export function GamePage() {
       <header className="mb-6">
         <h1 className="section-title">Jouer</h1>
         <p className="mt-1 text-[15px] text-muted">
-          L’examen du jour, c’est le concours mondial. L’entraînement, autant que tu veux, même hors
+          L’examen du jour, c’est le concours général. L’entraînement, autant que tu veux, même hors
           ligne.
         </p>
       </header>
@@ -764,7 +764,7 @@ export function GamePage() {
             <span className="block text-[16px] font-semibold">Entraînement chronométré</span>
             <span className="block text-[13.5px] text-muted">
               {plural(Math.min(settings.gameLength, examAvailable), 'question')} ·{' '}
-              {EXAM_MODE_LABEL[examMode]}, sans points. L’examen du jour, c’est le concours mondial.
+              {EXAM_MODE_LABEL[examMode]}, sans points. L’examen du jour, c’est le concours général.
             </span>
           </span>
           <ChevronRight size={18} className="text-muted" />
