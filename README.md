@@ -48,8 +48,8 @@ Créez un seul fichier `src/ai/providers/mon-fournisseur.ts` qui exporte `adapte
 
 ## Compte, synchronisation et mise en ligne
 
-Avec un compte Google, les cartes se synchronisent entre appareils (Supabase). Les clés IA sont **personnelles** : chacun met les siennes, elles ne sont synchronisées que chiffrées par son code.
-Étapes de mise en ligne (Supabase, Google, GitHub, Cloudflare Pages) : voir **`DEPLOIEMENT.md`**. Sans configuration, l'app fonctionne en mode local.
+Avec le compte Rhetor (Google), les cartes se synchronisent entre appareils (Firebase, commun aux trois apps). L'IA passe par le serveur Rhetor (rhetor-admin) ; une clé personnelle reste possible dans Paramètres › IA.
+Mise en ligne : Cloudflare Pages, à chaque envoi sur la branche `main` (après les vérifications GitHub).
 
 ## Importer une liste
 

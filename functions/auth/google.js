@@ -3,7 +3,7 @@
 // Google envoie ici, par un formulaire, le jeton d'identité choisi par l'utilisateur.
 // On ne le garde pas et on ne le vérifie pas ici : on le replace dans l'adresse après « # »
 // (jamais envoyé à un serveur ni transmis dans le « Referer ») et c'est l'app qui ouvre la
-// session Supabase. Supabase vérifie le jeton (signature Google, destinataire, nonce).
+// session du compte Rhetor (Firebase), qui vérifie le jeton (signature Google, destinataire, nonce).
 
 const TOKEN_RE = /^[\w-]+\.[\w-]+\.[\w-]+$/;
 
