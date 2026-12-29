@@ -6,12 +6,13 @@ import { useOnline } from '@/app/hooks';
 import { useAccess, useIsTeam } from '@/sync/access';
 import { APP_NAME } from '@/sync/app';
 import { MembersTab } from './MembersTab';
+import { PromoTab } from './PromoTab';
 import { StatsTab } from './StatsTab';
 import { DailyTab } from './SeriesTab';
 import { TeamTab } from './TeamTab';
 import { ContestTab } from './ContestTab';
 
-type Tab = 'series' | 'concours' | 'users' | 'stats' | 'team';
+type Tab = 'series' | 'concours' | 'users' | 'promo' | 'stats' | 'team';
 
 const TAB_KEY = 'admin-tab';
 
@@ -24,6 +25,7 @@ export function AdminPage() {
       { value: 'series', label: 'Cartes du jour', ok: perms.series },
       { value: 'concours', label: 'Concours', ok: perms.series },
       { value: 'users', label: 'Utilisateurs', ok: perms.access || perms.stats },
+      { value: 'promo', label: 'Codes promo', ok: perms.access },
       { value: 'stats', label: 'Statistiques', ok: perms.stats },
       { value: 'team', label: 'Équipe', ok: perms.team },
     ] as const
@@ -72,6 +74,7 @@ export function AdminPage() {
       {current === 'series' && <DailyTab />}
       {current === 'concours' && <ContestTab />}
       {current === 'users' && <MembersTab />}
+      {current === 'promo' && <PromoTab />}
       {current === 'stats' && <StatsTab />}
       {current === 'team' && <TeamTab />}
     </div>

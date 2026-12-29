@@ -105,3 +105,31 @@ export async function payNow(): Promise<boolean> {
     return false;
   }
 }
+
+/** Utiliser un code promo : l'accès est prolongé sans payer. */
+export async function redeemPromo(code: string): Promise<boolean> {
+  try {
+    const r = await contestApi.promoRedeem(code);
+    await useAccess.getState().check();
+    const end = new Date(r.until).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    toast(`Code accepté : ton compte est activé jusqu’au ${end}.`, {
+      tone: 'succes',
+      duration: 7000,
+    });
+    return true;
+  } catch (e) {
+    toast(
+      e instanceof ContestError && e.status === 503
+        ? 'Les codes promo ne sont pas encore disponibles. Réessaie un peu plus tard.'
+        : e instanceof ContestError
+          ? e.message
+          : 'Code impossible à vérifier pour le moment.',
+      { tone: 'erreur', duration: 6000 },
+    );
+    return false;
+  }
+}

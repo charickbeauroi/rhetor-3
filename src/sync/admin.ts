@@ -63,7 +63,14 @@ export interface Member {
   /** Essai de 7 jours en cours / activation bêta (paiement offert). */
   trial?: boolean;
   beta?: boolean;
+  /** Accès offert par l'équipe, ou obtenu avec un code promo. */
+  offered?: boolean;
+  promo?: string;
 }
+
+/** D'où vient l'accès en cours : essai, offert, code promo, bêta ou payé. */
+export const accessKind = (m: Member) =>
+  m.trial ? 'Essai' : m.offered ? 'Offert' : m.promo ? `Code ${m.promo}` : m.beta ? 'Bêta' : 'Payé';
 
 /** Durée d'un accès payé. */
 export const ACCESS_DAYS = 365;
@@ -109,6 +116,8 @@ export async function listMembers(): Promise<Member[]> {
       until: time(a, 'until'),
       trial: bool(a?.trial),
       beta: bool(a?.beta),
+      offered: bool(a?.offered),
+      promo: str(a, 'promo'),
     };
   });
   return out.sort((x, y) => lastSeen(y) - lastSeen(x));
@@ -117,16 +126,18 @@ export async function listMembers(): Promise<Member[]> {
 export const lastSeen = (m: Pick<Member, 'seen'>) => Math.max(0, ...Object.values(m.seen));
 
 /**
- * Active (pour un an, prolongé si l'accès court encore) ou coupe l'accès.
+ * Active pour `days` jours (offert, sans paiement ; ajouté à la fin si l'accès court encore)
+ * ou coupe l'accès.
  * Renvoie la date de fin de l'accès.
  */
 export async function setAccess(
   m: Pick<Member, 'uid' | 'email' | 'name' | 'until'>,
   active: boolean,
+  days = ACCESS_DAYS,
 ): Promise<number | undefined> {
   const now = Date.now();
   const until = active
-    ? Math.max(now, m.until ?? 0) + ACCESS_DAYS * 86_400_000
+    ? Math.max(now, m.until ?? 0) + days * 86_400_000
     : m.until && m.until > now
       ? now
       : m.until;
@@ -135,6 +146,7 @@ export async function setAccess(
     {
       fields: {
         active: { booleanValue: active },
+        offered: { booleanValue: active },
         email: { stringValue: m.email },
         name: { stringValue: m.name },
         updatedAt: { timestampValue: new Date().toISOString() },

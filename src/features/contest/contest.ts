@@ -159,6 +159,23 @@ export class ContestError extends Error {
   }
 }
 
+/** Code promo (espace admin) et ses utilisations. */
+export interface PromoCode {
+  code: string;
+  /** Durée d'accès offerte, en jours. */
+  days: number;
+  /** Nombre maximum d'utilisations. */
+  max: number;
+  used: number;
+  /** Date de fin du code (null : sans fin). */
+  endsAt: number | null;
+  active: boolean;
+  note: string;
+  createdAt: number;
+  createdBy: string;
+  uses: { email: string; name: string; at: number; until?: number }[];
+}
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   let token: string;
   try {
@@ -225,6 +242,20 @@ export const contestApi = {
   dailyRemove: (app: AppId, ids: number[]) =>
     call<{ removed: number }>('admin/daily/remove', { app, ids }),
   dailyGenerate: (app: AppId) => call<{ added: number }>('admin/daily/generate', { app }),
+  // Codes promo
+  promoRedeem: (code: string) =>
+    call<{ ok: true; until: number; days: number }>('promo/redeem', { code }),
+  adminPromo: () => call<{ codes: PromoCode[] }>('admin/promo'),
+  promoCreate: (p: {
+    code?: string;
+    days: number;
+    max: number;
+    endsAt: number | null;
+    note?: string;
+  }) => call<{ ok: true; code: string }>('admin/promo', p),
+  promoToggle: (code: string, active: boolean) =>
+    call<{ ok: true }>('admin/promo/toggle', { code, active }),
+  promoDelete: (code: string) => call<{ ok: true }>('admin/promo/delete', { code }),
   // Équipe
   adminExams: (app: AppId, from?: string, to?: string) =>
     call<AdminExams>(

@@ -21,6 +21,7 @@ import { useAccess } from '@/sync/access';
 import { APP_ID, WHATSAPP } from '@/sync/app';
 import { PRICE, PRICE_PERIOD, usePaywall, usePremium } from './premium';
 import { payNow, useAccountAutomation } from './billing';
+import { PromoField } from './PromoField';
 
 const PERKS: { icon: typeof Sparkles; text: string }[] = [
   {
@@ -61,6 +62,7 @@ function useActivation() {
 function Offer({ reason, onPaid }: { reason?: string; onPaid?: () => void }) {
   const { whatsapp, checking, verify } = useActivation();
   const [paying, setPaying] = useState(false);
+  const [promo, setPromo] = useState(false);
   const pay = async () => {
     setPaying(true);
     const ok = await payNow();
@@ -110,6 +112,16 @@ function Offer({ reason, onPaid }: { reason?: string; onPaid?: () => void }) {
           {checking ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} J’ai
           payé, vérifier mon compte
         </button>
+        {promo ? (
+          <PromoField onDone={onPaid} />
+        ) : (
+          <button
+            className="btn-ghost w-full text-[14px] text-muted"
+            onClick={() => setPromo(true)}
+          >
+            J’ai un code promo
+          </button>
+        )}
       </div>
     </>
   );

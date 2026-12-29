@@ -44,6 +44,7 @@ import { enableEncryption } from '@/lib/keyVault';
 import { KIND_CHOICE_LABEL, LEVEL_LABEL, LEVELS, plural } from '@/lib/text';
 import type { CardKind, ExamMode, ThemeMode } from '@/db/types';
 import { ReferralSection } from '@/features/premium/ReferralSection';
+import { PromoField } from '@/features/premium/PromoField';
 import { QuotaPanel } from '@/features/premium/QuotaPanel';
 import { StorageInfo } from './StorageInfo';
 
@@ -453,6 +454,13 @@ export function SettingsPage() {
 
         <Section id="parrainage" title="Parrainage">
           <ReferralSection />
+        </Section>
+
+        <Section id="code-promo" title="Code promo">
+          <p className="mb-3 text-[14px] text-muted">
+            Tu as reçu un code ? Il active ou prolonge ton compte sur les trois apps.
+          </p>
+          <PromoField />
         </Section>
 
         <Section title="Apparence">

@@ -8,7 +8,7 @@ import { toast } from '@/app/toastStore';
 import { normalizeTerm } from '@/lib/normalize';
 import { useAccess } from '@/sync/access';
 import { ADMIN_EMAILS } from '@/sync/app';
-import { APP_IDS, lastSeen, setAccess, type Member } from '@/sync/admin';
+import { accessKind, ACCESS_DAYS, APP_IDS, lastSeen, setAccess, type Member } from '@/sync/admin';
 
 const frDate = (t?: number) =>
   t
@@ -35,7 +35,8 @@ export function MembersTab() {
   const teamEmails = useTeamEmails();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('tous');
-  const [open, setOpen] = useState<Member | null>(null);
+  const [openUid, setOpenUid] = useState<string | null>(null);
+  const open = members?.find((m) => m.uid === openUid) ?? null;
   const [busy, setBusy] = useState('');
 
   useEffect(() => {
@@ -61,10 +62,10 @@ export function MembersTab() {
     return { all: all.length, act, wait: all.length - act };
   }, [members, teamEmails]);
 
-  const toggle = async (m: Member) => {
-    const next = !m.active;
+  /** Offre `days` jours d'accès (sans paiement), ou coupe l'accès si `days` est null. */
+  const applyAccess = async (m: Member, days: number | null) => {
     if (
-      !next &&
+      days === null &&
       !(await confirmDialog({
         title: `Couper l’accès de ${m.name || m.email} ?`,
         message:
@@ -76,13 +77,20 @@ export function MembersTab() {
       return;
     setBusy(m.uid);
     try {
-      const until = await setAccess(m, next);
-      patch(m.uid, { active: next, activatedAt: Date.now(), until });
+      const on = days !== null;
+      const until = await setAccess(m, on, days ?? undefined);
+      patch(m.uid, {
+        active: on,
+        activatedAt: Date.now(),
+        until,
+        offered: on,
+        trial: false,
+        beta: false,
+        promo: undefined,
+      });
       toast(
-        next ? `Accès activé pour ${m.name || m.email} jusqu’au ${frDate(until)}.` : 'Accès coupé.',
-        {
-          tone: 'succes',
-        },
+        on ? `Accès offert à ${m.name || m.email} jusqu’au ${frDate(until)}.` : 'Accès coupé.',
+        { tone: 'succes' },
       );
     } catch (e) {
       toast(errorText(e));
@@ -162,9 +170,11 @@ export function MembersTab() {
             <li key={m.uid} className="flex items-center gap-3 py-3">
               <button
                 className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left transition active:scale-[0.99] disabled:active:scale-100"
-                onClick={() => setOpen(m)}
-                disabled={!perms.stats}
-                aria-label={perms.stats ? `Voir le détail de ${m.name || m.email}` : undefined}
+                onClick={() => setOpenUid(m.uid)}
+                disabled={!perms.stats && !perms.access}
+                aria-label={
+                  perms.stats || perms.access ? `Voir le détail de ${m.name || m.email}` : undefined
+                }
               >
                 <Avatar photo={m.photo} name={m.name || m.email} size={42} />
                 <span className="min-w-0 flex-1">
@@ -180,7 +190,7 @@ export function MembersTab() {
                     {!team && m.until && (
                       <span className={m.active ? 'text-success' : 'text-danger'}>
                         {m.active
-                          ? `${m.trial ? 'Essai' : m.beta ? 'Bêta' : 'Payé'} jusqu’au ${frDate(m.until)}`
+                          ? `${accessKind(m)} jusqu’au ${frDate(m.until)}`
                           : `Expiré le ${frDate(m.until)}`}
                       </span>
                     )}
@@ -192,14 +202,16 @@ export function MembersTab() {
                     ))}
                   </span>
                 </span>
-                {perms.stats && <ChevronRight size={18} className="shrink-0 text-muted" />}
+                {(perms.stats || perms.access) && (
+                  <ChevronRight size={18} className="shrink-0 text-muted" />
+                )}
               </button>
               {team ? (
                 <span className="chip chip-on shrink-0 text-[13px]">Équipe</span>
               ) : perms.access ? (
                 <button
                   className={`shrink-0 ${m.active ? 'chip chip-on' : 'chip'} min-w-[96px] justify-center text-[13px]`}
-                  onClick={() => void toggle(m)}
+                  onClick={() => void applyAccess(m, m.active ? null : ACCESS_DAYS)}
                   disabled={busy === m.uid}
                   aria-pressed={m.active}
                 >
@@ -214,7 +226,15 @@ export function MembersTab() {
           );
         })}
       </ul>
-      {open && <UserSheet member={open} onClose={() => setOpen(null)} />}
+      {open && (
+        <UserSheet
+          member={open}
+          stats={perms.stats}
+          busy={busy === open.uid}
+          onAccess={perms.access && !isTeam(open) ? (days) => applyAccess(open, days) : undefined}
+          onClose={() => setOpenUid(null)}
+        />
+      )}
     </section>
   );
 }
