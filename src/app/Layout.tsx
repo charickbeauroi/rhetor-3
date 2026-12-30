@@ -19,7 +19,6 @@ import { Logo } from '@/components/Logo';
 import { INTRO } from '@/lib/intro';
 import { AppSwitcher } from '@/features/suite/AppSwitcher';
 import { InkNib } from '@/components/InkNib';
-import { InkNib } from '@/components/InkNib';
 import { useBackgroundTasks } from './background';
 import { isAddPath, lastAddTab } from '@/features/add/AddTabs';
 import { AIStatus } from './AIStatus';
@@ -281,15 +280,7 @@ export function Layout() {
               </div>
             }
           >
-            <Suspense
-              fallback={
-                <div className="flex justify-center pt-20" role="status" aria-label="Chargement">
-                  <InkNib className="h-12" />
-                </div>
-              }
-            >
-              <Outlet />
-            </Suspense>
+            <Outlet />
           </Suspense>
         </motion.div>
       </main>
