@@ -198,6 +198,8 @@ type FsValue =
 export interface FsDoc {
   name: string;
   fields?: Record<string, FsValue>;
+  /** Date de création du document (fournie par Firestore). */
+  createTime?: string;
 }
 
 const docId = (kind: string, id: string) => `${kind}__${id.replace(/\//g, '∕')}`;

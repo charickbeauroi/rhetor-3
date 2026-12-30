@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { WifiOff } from 'lucide-react';
-import { Segmented } from '@/components/Segmented';
 import { useOnline } from '@/app/hooks';
 import { useAccess, useIsTeam } from '@/sync/access';
 import { APP_NAME } from '@/sync/app';
 import { MembersTab } from './MembersTab';
 import { PromoTab } from './PromoTab';
+import { MessagesTab } from './MessagesTab';
 import { StatsTab } from './StatsTab';
 import { DailyTab } from './SeriesTab';
 import { TeamTab } from './TeamTab';
 import { ContestTab } from './ContestTab';
 
-type Tab = 'series' | 'concours' | 'users' | 'promo' | 'stats' | 'team';
+type Tab = 'series' | 'concours' | 'users' | 'promo' | 'stats' | 'messages' | 'team';
 
 const TAB_KEY = 'admin-tab';
 
@@ -27,6 +27,7 @@ export function AdminPage() {
       { value: 'users', label: 'Utilisateurs', ok: perms.access || perms.stats },
       { value: 'promo', label: 'Codes promo', ok: perms.access },
       { value: 'stats', label: 'Statistiques', ok: perms.stats },
+      { value: 'messages', label: 'Messages', ok: perms.series || perms.stats },
       { value: 'team', label: 'Équipe', ok: perms.team },
     ] as const
   ).filter((t) => t.ok);
@@ -64,18 +65,29 @@ export function AdminPage() {
         </div>
       )}
       {tabs.length > 1 && current && (
-        <Segmented
-          label="Rubriques de l’espace admin"
-          value={current}
-          onChange={(v) => setTab(v)}
-          options={tabs.map((t) => ({ value: t.value, label: t.label }))}
-        />
+        <nav
+          aria-label="Rubriques de l’espace admin"
+          className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+        >
+          {tabs.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              aria-pressed={current === t.value}
+              onClick={() => setTab(t.value)}
+              className={`chip shrink-0 ${current === t.value ? 'chip-on' : ''}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
       )}
       {current === 'series' && <DailyTab />}
       {current === 'concours' && <ContestTab />}
       {current === 'users' && <MembersTab />}
       {current === 'promo' && <PromoTab />}
       {current === 'stats' && <StatsTab />}
+      {current === 'messages' && <MessagesTab />}
       {current === 'team' && <TeamTab />}
     </div>
   );

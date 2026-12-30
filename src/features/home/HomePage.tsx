@@ -1,3 +1,4 @@
+import { AnnouncementBanner } from './AnnouncementBanner';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'framer-motion';
 import {
@@ -144,6 +145,7 @@ export function HomePage() {
         <p className="mt-1 text-[15px] text-muted">Tes 10 cartes du jour</p>
       </motion.header>
 
+      <AnnouncementBanner />
       <FreeBanner />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
         {/* Colonne gauche (ordinateur) / haut (téléphone) : les cartes du jour. */}

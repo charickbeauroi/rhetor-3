@@ -176,6 +176,119 @@ export interface PromoCode {
   uses: { email: string; name: string; at: number; until?: number }[];
 }
 
+export type FeedbackKind = 'probleme' | 'idee' | 'question';
+
+export interface FeedbackMessage {
+  id: number;
+  app: AppId;
+  email: string;
+  name: string;
+  kind: FeedbackKind;
+  message: string;
+  page: string;
+  ua: string;
+  version: string;
+  at: number;
+  done: boolean;
+}
+
+/** Erreur remontée par une app (même erreur au même endroit = un seul compteur). */
+export interface AppErrorRow {
+  fp: string;
+  app: AppId;
+  message: string;
+  stack: string;
+  page: string;
+  ua: string;
+  version: string;
+  count: number;
+  firstAt: number;
+  lastAt: number;
+  lastEmail: string;
+}
+
+export interface Announcement {
+  id: number;
+  title: string;
+  body: string;
+  url: string;
+}
+
+export interface AdminAnnouncement extends Announcement {
+  apps: AppId[];
+  banner: boolean;
+  push: boolean;
+  until: number | null;
+  createdAt: number;
+  createdBy: string;
+  pushTotal: number;
+  pushSent: number;
+  pushDone: boolean;
+}
+
+/** Question de défi : la bonne réponse n'arrive qu'une fois la question jouée. */
+export interface ChallengeQuestion {
+  ask: string;
+  prompt: string;
+  blank?: { before: string; after: string } | null;
+  options: string[];
+  answer?: number;
+}
+
+export interface Challenge {
+  code: string;
+  app: AppId;
+  by: string;
+  mineCreated: boolean;
+  createdAt: number;
+  expiresAt: number;
+  timeMs: number;
+  questions: ChallengeQuestion[];
+  me: { cur: number; answers: number[]; correct: number; ms: number; done: boolean } | null;
+  board: { name: string; correct: number; ms: number; me: boolean }[];
+}
+
+export interface ChallengeList {
+  made: { code: string; app: AppId; createdAt: number; players: number }[];
+  played: { code: string; app: AppId; correct: number; done: boolean }[];
+}
+
+/** Version de l'app (nom du fichier compilé) et appareil, pour comprendre un problème. */
+export function clientInfo() {
+  return {
+    version: new URL(import.meta.url).pathname.split('/').pop() ?? '',
+    ua: navigator.userAgent,
+  };
+}
+
+/** Signaler une erreur de l'app au serveur, même sans être connecté. */
+export async function sendErrorReport(report: { message: string; stack: string; page: string }) {
+  let token = '';
+  try {
+    token = await idToken();
+  } catch {
+    /* pas encore connecté */
+  }
+  await fetch(`${BASE}/api/contest/errors/report`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ ...report, app: THIS_APP, ...clientInfo() }),
+    keepalive: true,
+  });
+}
+
+/** Adresse d'un défi, à partager. */
+export const challengeUrl = (code: string, app: AppId = THIS_APP) => `${APP_URL[app]}/defi/${code}`;
+
+export const APP_URL: Record<AppId, string> = {
+  r1: 'https://rhetor-1.pages.dev',
+  r2: 'https://rhetor-2.pages.dev',
+  r3: 'https://rhetor-3.pages.dev',
+};
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   let token: string;
   try {
@@ -242,6 +355,39 @@ export const contestApi = {
   dailyRemove: (app: AppId, ids: number[]) =>
     call<{ removed: number }>('admin/daily/remove', { app, ids }),
   dailyGenerate: (app: AppId) => call<{ added: number }>('admin/daily/generate', { app }),
+  // Aide et suivi
+  feedback: (p: { kind: FeedbackKind; message: string; page: string }) =>
+    call<{ ok: true }>('feedback', { ...p, app: THIS_APP, ...clientInfo() }),
+  adminFeedback: () => call<{ messages: FeedbackMessage[] }>('admin/feedback'),
+  feedbackDone: (id: number, done: boolean) =>
+    call<{ ok: true }>('admin/feedback/done', { id, done }),
+  adminErrors: () => call<{ errors: AppErrorRow[] }>('admin/errors'),
+  clearError: (fp: string) => call<{ ok: true }>('admin/errors/clear', { fp }),
+  // Annonces
+  announcements: () => call<{ items: Announcement[] }>(`announce?app=${THIS_APP}`),
+  adminAnnounce: () => call<{ items: AdminAnnouncement[] }>('admin/announce'),
+  announceCreate: (p: {
+    apps: AppId[];
+    title: string;
+    body: string;
+    url: string;
+    banner: boolean;
+    push: boolean;
+    days: number;
+  }) => call<{ ok: true; pushTotal: number }>('admin/announce', p),
+  announceStop: (id: number) => call<{ ok: true }>('admin/announce/stop', { id }),
+  // Défis entre amis
+  challengeCreate: (questions: ChallengeQuestion[]) =>
+    call<{ code: string }>('challenge/create', { app: THIS_APP, questions }),
+  challenge: (code: string) => call<Challenge>(`challenge?code=${encodeURIComponent(code)}`),
+  challengeStart: (code: string) => call<{ ok: true }>('challenge/start', { code }),
+  challengeAnswer: (code: string, idx: number, choice: number) =>
+    call<{ correct: boolean; answer: number; late: boolean; done: boolean }>('challenge/answer', {
+      code,
+      idx,
+      choice,
+    }),
+  challengeMine: () => call<ChallengeList>('challenge/mine'),
   // Codes promo
   promoRedeem: (code: string) =>
     call<{ ok: true; until: number; days: number }>('promo/redeem', { code }),

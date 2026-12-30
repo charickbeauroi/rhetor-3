@@ -53,6 +53,8 @@ export interface Member {
   email: string;
   name: string;
   photo: string;
+  /** Inscription (première connexion à une app Rhetor). */
+  joined?: number;
   /** Dernière visite dans chaque app. */
   seen: Partial<Record<AppId, number>>;
   usage: Partial<Record<AppId, UsageSummary>>;
@@ -109,6 +111,7 @@ export async function listMembers(): Promise<Member[]> {
       email: str(f, 'email') ?? '',
       name: str(f, 'name') ?? '',
       photo: str(f, 'photo') ?? '',
+      joined: d.createTime ? Date.parse(d.createTime) : undefined,
       seen,
       usage: use,
       active: bool(a?.active) && (time(a, 'until') ?? Infinity) > Date.now(),

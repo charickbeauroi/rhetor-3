@@ -1,16 +1,17 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  BellRing,
   Check,
   CloudOff,
   FileSpreadsheet,
   Flame,
   FolderClosed,
-  RefreshCw,
+  LayoutGrid,
+  LifeBuoy,
   Search,
   Sparkles,
   Star,
-  Timer,
+  Swords,
+  Trophy,
   Volume2,
   X,
 } from 'lucide-react';
@@ -219,21 +220,42 @@ const SLIDES: {
     ),
   },
   {
-    title: 'Un examen par jour',
-    text: 'Il rapporte des points : rapidité et séries comptent. L’entraînement, lui, est libre et sans limite. Points, niveaux et séries t’attendent dans Statistiques.',
+    title: 'Le concours général',
+    text: 'Chaque jour, le même examen pour tous les joueurs : rapidité et séries rapportent des points, et le classement se joue au jour, à la semaine et au mois. L’entraînement, lui, est libre et sans limite.',
     art: (
       <div className="flex flex-col items-center gap-3">
         <div className="flex items-center gap-2 rounded-2xl bg-accent px-4 py-3 text-accent-ink shadow-float">
-          <Timer size={18} />
-          <span className="text-[13px] font-semibold">Examen du jour</span>
+          <Trophy size={18} />
+          <span className="text-[13px] font-semibold">Concours général</span>
         </div>
         <div className="flex gap-2">
           <Chip>+15 pts</Chip>
           <Chip>
             <Flame size={11} className="text-accent" /> 7 jours
           </Chip>
-          <Chip on>Lettré</Chip>
+          <Chip on>1er</Chip>
         </div>
+      </div>
+    ),
+  },
+  {
+    title: 'Défie tes amis',
+    text: 'Dans Jouer, crée un défi de 10 questions et envoie le lien sur WhatsApp. Chacun joue les mêmes questions, et le classement du défi dit qui a gagné.',
+    art: (
+      <div className="flex items-center gap-3">
+        <MiniCard className="h-[120px] w-[96px]" rotate={-6}>
+          <Swords size={26} className="text-accent" />
+          <span className="mt-2 text-[11px] font-semibold">Défi</span>
+        </MiniCard>
+        <motion.div
+          initial={{ opacity: 0, x: 12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.3 }}
+          className="flex flex-col gap-1.5"
+        >
+          <Chip on>Toi · 9/10</Chip>
+          <Chip>Ami · 7/10</Chip>
+        </motion.div>
       </div>
     ),
   },
@@ -243,14 +265,14 @@ const SLIDES: {
     art: <BadgeCarousel />,
   },
   {
-    title: 'Partout avec toi',
-    text: 'Rhetor III marche sans connexion. Connecte ton compte pour retrouver tes cartes sur tous tes appareils, et active un rappel quotidien dans Paramètres.',
+    title: 'Trois apps, un seul compte',
+    text: 'Rhetor III marche aussi sans connexion. Le bouton des apps, en haut, ouvre Rhetor I, II et III avec le même compte. Un souci ou une idée ? Paramètres › Aide et signalement.',
     art: (
       <div className="flex gap-3">
         {[
           [CloudOff, 'Hors ligne'],
-          [RefreshCw, 'Synchronisé'],
-          [BellRing, 'Rappel'],
+          [LayoutGrid, 'Trois apps'],
+          [LifeBuoy, 'Aide'],
         ].map(([Icon, label], i) => {
           const I = Icon as typeof CloudOff;
           return (
@@ -271,14 +293,17 @@ const SLIDES: {
   },
 ];
 
+/** Version de la visite : en l'augmentant, elle se rouvre une fois pour tout le monde. */
+const TOUR_VERSION = 2;
+
 /**
- * Visite guidée : s'ouvre une fois après l'accueil, puis depuis le Guide.
+ * Visite guidée : s'ouvre une fois après l'accueil (et à chaque nouvelle version), puis depuis le Guide.
  */
 export function Tour() {
   const s = useSettings();
   const manual = useTour((t) => t.open);
   const hide = useTour((t) => t.hide);
-  const open = manual || (s.onboardingDone && !s.tourDone);
+  const open = manual || (s.onboardingDone && (s.tourVersion ?? 0) < TOUR_VERSION);
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
 
@@ -288,7 +313,7 @@ export function Tour() {
 
   const close = () => {
     hide();
-    if (!s.tourDone) void updateSettings({ tourDone: true });
+    if ((s.tourVersion ?? 0) < TOUR_VERSION) void updateSettings({ tourVersion: TOUR_VERSION });
   };
   const go = (n: number) => {
     setDir(n > i ? 1 : -1);

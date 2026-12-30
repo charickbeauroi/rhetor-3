@@ -1,22 +1,56 @@
-import { UseItPage } from '@/features/useit/UseItPage';
-import { StatsPage } from '@/features/stats/StatsPage';
+import { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Layout } from './Layout';
-import { ContestPage } from '@/features/contest/ContestPage';
 import { HomePage } from '@/features/home/HomePage';
-import { GeneratePage } from '@/features/generate/GeneratePage';
-import { AddPage } from '@/features/add/AddPage';
-import { ImportPage } from '@/features/import/ImportPage';
-import { GuidePage } from '@/features/guide/GuidePage';
-import { CollectionPage } from '@/features/collection/CollectionPage';
-import { ReviewPage } from '@/features/review/ReviewPage';
-import { GamePage } from '@/features/game/GamePage';
-import { SettingsPage } from '@/features/settings/SettingsPage';
-import { VideoPage } from '@/features/video/VideoPage';
-import { OralPage } from '@/features/oral/OralPage';
-import { AdminPage } from '@/features/admin/AdminPage';
 import { PremiumRoute } from '@/features/premium/Paywall';
-import { LevelTestPage } from '@/features/levelTest/LevelTestPage';
+
+// Pages chargées à la demande : l'app démarre plus vite, surtout sur les petits téléphones.
+const UseItPage = lazy(() =>
+  import('@/features/useit/UseItPage').then((m) => ({ default: m.UseItPage })),
+);
+const StatsPage = lazy(() =>
+  import('@/features/stats/StatsPage').then((m) => ({ default: m.StatsPage })),
+);
+const ContestPage = lazy(() =>
+  import('@/features/contest/ContestPage').then((m) => ({ default: m.ContestPage })),
+);
+const GeneratePage = lazy(() =>
+  import('@/features/generate/GeneratePage').then((m) => ({ default: m.GeneratePage })),
+);
+const AddPage = lazy(() => import('@/features/add/AddPage').then((m) => ({ default: m.AddPage })));
+const ImportPage = lazy(() =>
+  import('@/features/import/ImportPage').then((m) => ({ default: m.ImportPage })),
+);
+const GuidePage = lazy(() =>
+  import('@/features/guide/GuidePage').then((m) => ({ default: m.GuidePage })),
+);
+const CollectionPage = lazy(() =>
+  import('@/features/collection/CollectionPage').then((m) => ({ default: m.CollectionPage })),
+);
+const ReviewPage = lazy(() =>
+  import('@/features/review/ReviewPage').then((m) => ({ default: m.ReviewPage })),
+);
+const GamePage = lazy(() =>
+  import('@/features/game/GamePage').then((m) => ({ default: m.GamePage })),
+);
+const SettingsPage = lazy(() =>
+  import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const VideoPage = lazy(() =>
+  import('@/features/video/VideoPage').then((m) => ({ default: m.VideoPage })),
+);
+const OralPage = lazy(() =>
+  import('@/features/oral/OralPage').then((m) => ({ default: m.OralPage })),
+);
+const AdminPage = lazy(() =>
+  import('@/features/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
+const LevelTestPage = lazy(() =>
+  import('@/features/levelTest/LevelTestPage').then((m) => ({ default: m.LevelTestPage })),
+);
+const ChallengePage = lazy(() =>
+  import('@/features/challenge/ChallengePage').then((m) => ({ default: m.ChallengePage })),
+);
 
 export const router = createBrowserRouter([
   {
@@ -59,6 +93,7 @@ export const router = createBrowserRouter([
       { path: 'collection', element: <CollectionPage /> },
       { path: 'reviser', element: <ReviewPage /> },
       { path: 'jouer', element: <GamePage /> },
+      { path: 'defi/:code', element: <ChallengePage /> },
       { path: 'parametres', element: <SettingsPage /> },
       { path: 'test-niveau', element: <LevelTestPage /> },
       { path: 'concours', element: <ContestPage /> },

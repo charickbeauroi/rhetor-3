@@ -7,6 +7,7 @@ import { useMembers } from './members';
 import { useTeamEmails } from './MembersTab';
 import { ago, APP_INFO } from './userStats';
 import { UserSheet } from './UserSheet';
+import { GrowthSection } from './GrowthSection';
 
 const nf = (n: number) => n.toLocaleString('fr-FR');
 
@@ -94,6 +95,8 @@ export function StatsTab() {
         <Tile value={nf(view.week)} label="actifs cette semaine" />
         <Tile value={nf(view.month)} label="actifs ce mois" />
       </div>
+
+      {members && <GrowthSection members={members} team={teamEmails} />}
 
       {view.apps.map((a) => (
         <section key={a.id} className="card-surface p-5 sm:p-6">

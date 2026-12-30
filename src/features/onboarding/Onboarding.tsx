@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Camera, Check, KeyRound, LifeBuoy, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, Camera, LifeBuoy, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { db } from '@/db/db';
 import { getSettings, updateSettings } from '@/db/repo';
@@ -7,11 +7,7 @@ import { Logo, PURPOSE } from '@/components/Logo';
 import { Avatar } from '@/components/Avatar';
 import { toast } from '@/app/toastStore';
 import { spring } from '@/app/hooks';
-import { uid } from '@/lib/id';
 import { resizeToDataUrl } from '@/lib/image';
-import { enableEncryption } from '@/lib/keyVault';
-import { KeyHelp } from '@/features/settings/ProvidersSection';
-import { CATALOG, nextLabel } from '@/ai/catalog';
 import { GoogleButton } from '@/components/GoogleButton';
 import { googleSignInEnabled } from '@/sync/googleSignIn';
 import { useAuth } from '@/sync/authStore';
@@ -20,12 +16,9 @@ import { router } from '@/app/router';
 import { plural } from '@/lib/text';
 import { installStarterPack, STARTER_COUNT } from '@/features/starter/starterPack';
 
-type Step = 'bienvenue' | 'profil' | 'photo' | 'cle' | 'code' | 'fin';
-// Plus de clé IA à fournir : l'IA de l'équipe Rhetor est incluse.
+type Step = 'bienvenue' | 'profil' | 'photo' | 'fin';
 const STEPS: Step[] = ['bienvenue', 'profil', 'photo', 'fin'];
 const STEP_KEY = 'rhetor3-onboarding-step';
-
-const QUICK = CATALOG.filter((c) => ['gemini', 'groq', 'mistral'].includes(c.id));
 
 function Shell({ step, children }: { step: Step; children: React.ReactNode }) {
   const i = STEPS.indexOf(step);
@@ -68,20 +61,16 @@ function Shell({ step, children }: { step: Step; children: React.ReactNode }) {
   );
 }
 
-/** Premier lancement : compte Google (facultatif), surnom, photo, clé IA personnelle, code. */
+/** Premier lancement : compte Google, surnom et photo (l'IA de l'équipe Rhetor est incluse). */
 export function Onboarding() {
   const account = useAuth((s) => s.account);
   const authReady = useAuth((s) => s.ready);
-  const [step, setStepRaw] = useState<Step>(
-    () => (localStorage.getItem(STEP_KEY) as Step) || 'bienvenue',
-  );
+  const [step, setStepRaw] = useState<Step>(() => {
+    const saved = localStorage.getItem(STEP_KEY) as Step | null;
+    return saved && STEPS.includes(saved) ? saved : 'bienvenue';
+  });
   const [nickname, setNickname] = useState('');
   const [photo, setPhoto] = useState<string | undefined>();
-  const [quick, setQuick] = useState(0);
-  const [key, setKey] = useState('');
-  const [addedKey, setAddedKey] = useState(false);
-  const [code, setCode] = useState('');
-  const [code2, setCode2] = useState('');
   const [busy, setBusy] = useState(false);
   // Pack de départ proposé (coché) seulement si la collection est encore vide.
   const [starter, setStarter] = useState(true);
@@ -108,7 +97,6 @@ export function Onboarding() {
       const s = await getSettings();
       setNickname(s.profile?.nickname ?? '');
       setPhoto(s.profile?.photo);
-      setAddedKey((await db.providers.count()) > 0);
       if (account && step === 'bienvenue') {
         setBusy(true);
         await syncNow();
@@ -142,35 +130,6 @@ export function Onboarding() {
   const saveProfile = async (next: Step) => {
     await updateSettings({ profile: { nickname: nickname.trim(), photo } });
     setStep(next);
-  };
-
-  const addKey = async () => {
-    const q = QUICK[quick];
-    if (!key.trim()) return toast('Colle ta clé, ou passe cette étape.');
-    await db.providers.put({
-      id: uid(),
-      label: nextLabel(q, await db.providers.toArray()),
-      type: q.type,
-      catalogId: q.id,
-      baseUrl: q.baseUrl,
-      model: q.models[0].id,
-      apiKey: key.trim(),
-      priority: await db.providers.count(),
-      enabled: true,
-    });
-    setKey('');
-    setAddedKey(true);
-    toast(`Clé ${q.name} ajoutée`, { tone: 'succes' });
-    setStep('code');
-  };
-
-  const saveCode = async () => {
-    if (code.length < 4) return toast('Au moins 4 caractères.', { tone: 'erreur' });
-    if (code !== code2) return toast('Les deux codes ne correspondent pas.', { tone: 'erreur' });
-    setBusy(true);
-    await enableEncryption(code);
-    setBusy(false);
-    setStep('fin');
   };
 
   if (step === 'bienvenue')
@@ -287,118 +246,6 @@ export function Onboarding() {
             </button>
           )}
         </div>
-      </Shell>
-    );
-
-  if (step === 'cle')
-    return (
-      <Shell step={step}>
-        <h1 className="section-title">Ta clé IA</h1>
-        <div className="mt-4 flex gap-3 rounded-2xl bg-accent-soft/60 p-4 text-[14px] leading-relaxed">
-          <KeyRound size={18} className="mt-0.5 shrink-0 text-accent" />
-          <p>
-            <b>Rhetor III utilise tes propres clés IA.</b> Elles servent à créer tes cartes, tes
-            cartes du jour et tes exercices. Personne d’autre ne les utilise : c’est ton quota,
-            souvent gratuit, qui sert. Tu pourras en ajouter d’autres plus tard (2 ou 3, c’est
-            l’idéal).
-          </p>
-        </div>
-        <div className="mt-6">
-          <span className="label">Fournisseur</span>
-          <div className="flex flex-wrap gap-2">
-            {QUICK.map((q, i) => (
-              <button
-                key={q.id}
-                type="button"
-                className="chip"
-                aria-pressed={quick === i}
-                onClick={() => setQuick(i)}
-              >
-                {q.name}
-              </button>
-            ))}
-          </div>
-          <div className="mt-3">
-            <KeyHelp entry={QUICK[quick]} />
-          </div>
-        </div>
-        <form
-          className="mt-5 space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            addKey();
-          }}
-        >
-          <input
-            className="input font-mono text-[13px]"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            placeholder="Colle ta clé ici"
-            aria-label="Clé API"
-          />
-          <button className="btn-primary w-full" disabled={!key.trim()}>
-            <Check size={18} /> Ajouter la clé
-          </button>
-        </form>
-        <button
-          className="btn-ghost mt-2 w-full text-[14px] text-muted"
-          onClick={() => setStep(addedKey ? 'code' : 'fin')}
-        >
-          {addedKey ? 'Continuer' : 'Plus tard'}
-        </button>
-      </Shell>
-    );
-
-  if (step === 'code')
-    return (
-      <Shell step={step}>
-        <h1 className="section-title">Ton code</h1>
-        <div className="mt-4 flex gap-3 rounded-2xl bg-ink/[0.03] p-4 text-[14px] leading-relaxed">
-          <Lock size={18} className="mt-0.5 shrink-0 text-accent" />
-          <p>
-            Il chiffre tes clés IA. Sur un autre appareil, tu le taperas pour les retrouver
-            {account ? '' : ' (avec un compte)'}. Personne, pas même le serveur, ne peut lire tes
-            clés sans lui. <b>Ne l’oublie pas</b> : sans lui, il faudra ressaisir tes clés.
-          </p>
-        </div>
-        <form
-          className="mt-6 space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            saveCode();
-          }}
-        >
-          <input
-            className="input text-center text-[18px] tracking-[0.3em]"
-            type="password"
-            autoComplete="new-password"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="Code"
-            aria-label="Code"
-          />
-          <input
-            className="input text-center text-[18px] tracking-[0.3em]"
-            type="password"
-            autoComplete="new-password"
-            value={code2}
-            onChange={(e) => setCode2(e.target.value)}
-            placeholder="Confirmer"
-            aria-label="Confirmer le code"
-          />
-          <button className="btn-primary w-full" disabled={busy || !code || !code2}>
-            <Lock size={17} /> Chiffrer mes clés
-          </button>
-        </form>
-        <button
-          className="btn-ghost mt-2 w-full text-[14px] text-muted"
-          onClick={() => setStep('fin')}
-        >
-          Plus tard{account ? ' (tes clés resteront sur cet appareil)' : ''}
-        </button>
       </Shell>
     );
 

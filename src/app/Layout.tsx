@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { ThemeToggle } from './ThemeToggle';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -16,6 +17,9 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useOnline, spring } from './hooks';
 import { Logo } from '@/components/Logo';
 import { INTRO } from '@/lib/intro';
+import { AppSwitcher } from '@/features/suite/AppSwitcher';
+import { InkNib } from '@/components/InkNib';
+import { InkNib } from '@/components/InkNib';
 import { useBackgroundTasks } from './background';
 import { isAddPath, lastAddTab } from '@/features/add/AddTabs';
 import { AIStatus } from './AIStatus';
@@ -93,6 +97,7 @@ function Sidebar() {
         <div className="-ml-2.5 mt-2 flex flex-wrap items-center gap-1">
           <AIStatus />
           <OfflineBadge />
+          <AppSwitcher />
         </div>
       </div>
       <nav
@@ -216,6 +221,7 @@ function MobileHeader() {
         </NavLink>
         <div className="ml-auto flex items-center gap-0.5">
           <OfflineBadge onColor />
+          <AppSwitcher onColor />
           <ThemeToggle variant="header" />
           {team && (
             <NavLink
@@ -268,7 +274,23 @@ export function Layout() {
           transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
           className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6 lg:px-10 lg:pt-10"
         >
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="flex justify-center pt-20" role="status" aria-label="Chargement">
+                <InkNib className="h-12" />
+              </div>
+            }
+          >
+            <Suspense
+              fallback={
+                <div className="flex justify-center pt-20" role="status" aria-label="Chargement">
+                  <InkNib className="h-12" />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </Suspense>
         </motion.div>
       </main>
       <TabBar />

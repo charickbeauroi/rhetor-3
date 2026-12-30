@@ -45,6 +45,7 @@ import { KIND_CHOICE_LABEL, LEVEL_LABEL, LEVELS, plural } from '@/lib/text';
 import type { CardKind, ExamMode, ThemeMode } from '@/db/types';
 import { ReferralSection } from '@/features/premium/ReferralSection';
 import { PromoField } from '@/features/premium/PromoField';
+import { HelpSection } from './HelpSection';
 import { QuotaPanel } from '@/features/premium/QuotaPanel';
 import { StorageInfo } from './StorageInfo';
 
@@ -663,6 +664,10 @@ export function SettingsPage() {
           <DataSection />
         </Section>
 
+        <Section id="aide" title="Aide et signalement">
+          <HelpSection />
+        </Section>
+
         <Section id="suite" title="La suite Rhetor">
           <RhetorSuite />
         </Section>
@@ -671,11 +676,10 @@ export function SettingsPage() {
           <Logo tagline className="mb-2 h-14" />
           <p className="mb-5 text-[15px] font-medium text-ink">{PURPOSE}</p>
           <p className="border-t border-line pt-4 text-[12px] leading-relaxed text-muted">
-            Rhetor III · version 1.8 · Tes cartes vivent sur tes appareils et, si tu es connecté,
-            dans ton espace personnel. Les appels IA partent directement de ton appareil vers l’IA
-            choisie.{' '}
+            Rhetor III · Tes cartes vivent sur tes appareils et, si tu es connecté, dans ton compte
+            Rhetor.{' '}
             <a href="/confidentialite.html" className="text-accent underline">
-              Confidentialité
+              Confidentialité et conditions d’utilisation
             </a>
           </p>
         </Section>

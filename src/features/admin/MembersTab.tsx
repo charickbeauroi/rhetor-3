@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
+import { ChevronRight, Download, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
 import { Avatar } from '@/components/Avatar';
 import { Segmented } from '@/components/Segmented';
 import { EmptyState } from '@/components/EmptyState';
@@ -10,13 +10,42 @@ import { useAccess } from '@/sync/access';
 import { ADMIN_EMAILS } from '@/sync/app';
 import { accessKind, ACCESS_DAYS, APP_IDS, lastSeen, setAccess, type Member } from '@/sync/admin';
 
+import { errorText, useMembers } from './members';
+import { ago, APP_INFO } from './userStats';
+import { UserSheet } from './UserSheet';
+
 const frDate = (t?: number) =>
   t
     ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
-import { errorText, useMembers } from './members';
-import { ago, APP_INFO } from './userStats';
-import { UserSheet } from './UserSheet';
+
+/** Liste des inscrits au format CSV (point-virgule, pour Excel en français). */
+function exportCsv(list: Member[], team: Set<string>) {
+  const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const day = (t?: number) => (t ? new Date(t).toLocaleDateString('fr-FR') : '');
+  const rows = [
+    ['Nom', 'E-mail', 'Inscrit le', 'Dernière visite', 'Accès', 'Jusqu’au', 'Apps', 'Cartes'],
+    ...list.map((m) => [
+      m.name,
+      m.email,
+      day(m.joined),
+      day(lastSeen(m) || undefined),
+      team.has(m.email.toLowerCase()) ? 'Équipe' : m.active ? accessKind(m) : 'Gratuit',
+      m.active ? day(m.until) : '',
+      APP_IDS.filter((a) => m.seen[a])
+        .map((a) => APP_INFO[a].name)
+        .join(', '),
+      APP_IDS.reduce((n, a) => n + (m.usage[a]?.cards ?? 0), 0),
+    ]),
+  ];
+  const csv = '\ufeff' + rows.map((r) => r.map(cell).join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `inscrits-rhetor-${new Date().toLocaleDateString('en-CA')}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
 
 type Filter = 'tous' | 'actifs' | 'attente';
 
@@ -103,6 +132,14 @@ export function MembersTab() {
     <section className="card-surface p-5 sm:p-6">
       <div className="mb-1 flex items-center gap-3">
         <h2 className="flex-1 text-[16px] font-semibold">Inscrits</h2>
+        <button
+          className="btn-soft min-h-[38px] px-3 text-[13.5px]"
+          onClick={() => exportCsv(list, teamEmails)}
+          disabled={!list.length}
+          aria-label="Exporter la liste affichée (Excel)"
+        >
+          <Download size={16} /> Exporter
+        </button>
         <button
           className="btn-icon"
           onClick={() => void load(true)}

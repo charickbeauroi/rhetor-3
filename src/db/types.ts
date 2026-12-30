@@ -195,7 +195,8 @@ export interface Settings {
   /** Groupes repliés dans la collection (« vue:clé »). */
   collapsed?: string[];
   /** Visite guidée de démarrage déjà vue. */
-  tourDone?: boolean;
+  /** Dernière version de la visite guidée vue (voir TOUR_VERSION). */
+  tourVersion?: number;
   /** Rappel quotidien : heure locale « HH:MM », ou absent si désactivé. */
   reminder?: { time: string; tz: string };
   profile?: Profile;

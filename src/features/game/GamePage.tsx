@@ -1,3 +1,4 @@
+import { ChallengeCard } from '@/features/challenge/ChallengeCard';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion, useAnimationControls } from 'framer-motion';
 import {
@@ -751,6 +752,7 @@ export function GamePage() {
       </header>
       <div className="max-w-2xl space-y-8">
         <ContestCard />
+        <ChallengeCard />
         <button
           type="button"
           onClick={startExam}
