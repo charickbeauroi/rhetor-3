@@ -117,7 +117,7 @@
     @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-ink/5 hover:text-ink active:scale-95;
   }
   .input {
-    @apply min-h-[44px] w-full rounded-2xl border border-line bg-surface px-4 text-[15px] text-ink placeholder:text-muted/70 transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
+    @apply min-h-[44px] w-full rounded-2xl border border-line bg-surface px-4 text-[16px] text-ink placeholder:text-muted/70 transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
   }
   .label {
     @apply mb-1.5 block text-[13px] font-medium text-muted;
