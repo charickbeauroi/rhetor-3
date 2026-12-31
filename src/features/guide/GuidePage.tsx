@@ -469,7 +469,9 @@ export function GuidePage() {
   return (
     <div className="mx-auto max-w-2xl">
       <header className="mb-6">
-        <Logo tagline className="mb-2 h-16" />
+        <Link to="/" className="mb-2 inline-block rounded-xl" aria-label="Accueil">
+          <Logo tagline className="h-16" />
+        </Link>
         <p className="mb-6 text-[15px] font-medium text-ink">{PURPOSE}</p>
         <h1 className="section-title">Guide</h1>
         <p className="mt-1 text-[15px] text-muted">Bonnes pratiques, mode d’emploi et astuces.</p>

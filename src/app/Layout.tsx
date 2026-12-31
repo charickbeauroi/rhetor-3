@@ -92,7 +92,9 @@ function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line/70 bg-surface/50 px-4 py-6 lg:flex">
       <div className="mb-7 px-3">
-        <Logo className="h-11" draw={INTRO} shine />
+        <NavLink to="/" className="inline-block rounded-xl" aria-label="Accueil">
+          <Logo className="h-11" draw={INTRO} shine />
+        </NavLink>
         <div className="-ml-2.5 mt-2 flex flex-wrap items-center gap-1">
           <AIStatus />
           <OfflineBadge />

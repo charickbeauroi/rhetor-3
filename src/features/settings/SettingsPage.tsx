@@ -673,7 +673,9 @@ export function SettingsPage() {
         </Section>
 
         <Section title="À propos">
-          <Logo tagline className="mb-2 h-14" />
+          <Link to="/" className="mb-2 inline-block rounded-xl" aria-label="Accueil">
+            <Logo tagline className="h-14" />
+          </Link>
           <p className="mb-5 text-[15px] font-medium text-ink">{PURPOSE}</p>
           <p className="border-t border-line pt-4 text-[12px] leading-relaxed text-muted">
             Rhetor III · Tes cartes vivent sur tes appareils et, si tu es connecté, dans ton compte
